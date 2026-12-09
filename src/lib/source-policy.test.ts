@@ -159,7 +159,15 @@ describe('the store is the only session owner (AC-1, AC-2, AC-10)', () => {
 describe('no token reaches a log, a URL or a rendered command (AC-18)', () => {
   it('RULE: a bearer token is attached in one interceptor, and stood in for everywhere else', () => {
     expect(
-      offenders(/\bBearer\b/, ['src/lib/http.ts', 'src/lib/curl.ts']),
+      offenders(/\bBearer\b/, [
+        'src/lib/http.ts',
+        'src/lib/curl.ts',
+        // Service keys: static integration copy showing an external system the
+        // `Authorization: Bearer <SERVICE_KEY>` header form (guide §7.2). A
+        // literal placeholder in documentation — it attaches nothing and reads
+        // no token.
+        'src/features/service-keys/integration-guide.tsx',
+      ]),
       'http.ts attaches the real header; curl.ts renders a valueless <token> placeholder',
     ).toEqual([])
   })
@@ -2033,9 +2041,7 @@ describe('the debug toggle spends a secret it must never hold (z8pmx9mw2x)', () 
         `${DIALOG}: ${banned.source} has no place in a fire-and-report action`,
       ).toBe(false)
     }
-    expect(dialog, `${DIALOG}: TanStack must not re-send a refused toggle`).toMatch(
-      /retry: false/,
-    )
+    expect(dialog, `${DIALOG}: TanStack must not re-send a refused toggle`).toMatch(/retry: false/)
     // The one timer this feature owns: it forgets a reported expiry, and it is
     // cleaned up. Its delay is decided by the pure `expiryDelay`, not here.
     expect(dialog).toContain('expiryDelay(')
