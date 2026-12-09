@@ -14,6 +14,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { toApiError } from '@/lib/api-error'
+import { confirmPairing, loginNotFoundMessage } from '@/features/session/pairing'
 import type { RegistryDevice } from '@/api/types'
 
 const STATUS_POLL_MS = 3_000
@@ -48,8 +49,9 @@ export function LoginCodeDialog({
         .then((status) => {
           if (status.is_logged_in && !succeededRef.current) {
             succeededRef.current = true
-            toast.success('Device paired successfully')
-            void queryClient.invalidateQueries({ queryKey: ['devices'] })
+            // The status shown afterwards comes from GET /devices; this warns
+            // if it disagrees with /status.
+            void confirmPairing(queryClient, deviceId, status)
             onOpenChange(false)
           }
         })
@@ -67,12 +69,12 @@ export function LoginCodeDialog({
         const response = await loginDeviceWithCode(deviceId, phone.trim())
         setPairCode(response.pair_code)
       } catch (err) {
-        toast.error(toApiError(err).message)
+        toast.error(loginNotFoundMessage(err, queryClient) ?? toApiError(err).message)
       } finally {
         setSubmitting(false)
       }
     },
-    [deviceId, phone],
+    [deviceId, phone, queryClient],
   )
 
   const copyCode = async () => {

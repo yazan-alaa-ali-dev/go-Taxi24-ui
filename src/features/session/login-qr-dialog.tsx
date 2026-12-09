@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Loader2 } from 'lucide-react'
-import { toast } from 'sonner'
 import { deviceStatus, loginDevice } from '@/api/devices'
 import {
   Dialog,
@@ -10,11 +9,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { confirmPairing, loginNotFoundMessage } from '@/features/session/pairing'
 import { useAppInfo } from '@/hooks/use-app-info'
 import { toApiError } from '@/lib/api-error'
 import { onWsEvent } from '@/lib/events'
 import { rerootServerUrl } from '@/lib/url'
-import type { LoginQr, RegistryDevice } from '@/api/types'
+import type { DeviceStatus, LoginQr, RegistryDevice } from '@/api/types'
 
 const STATUS_POLL_MS = 3_000
 
@@ -35,29 +35,36 @@ export function LoginQrDialog({
 
   const close = useCallback(() => onOpenChange(false), [onOpenChange])
 
-  const succeed = useCallback(() => {
-    if (succeededRef.current) return
-    succeededRef.current = true
-    toast.success('Device paired successfully')
-    void queryClient.invalidateQueries({ queryKey: ['devices'] })
-    close()
-  }, [queryClient, close])
+  // The status shown afterwards comes from GET /devices, not from /status:
+  // confirmPairing refetches the list and warns if the two disagree.
+  const succeed = useCallback(
+    (id: string, status: DeviceStatus) => {
+      if (succeededRef.current) return
+      succeededRef.current = true
+      void confirmPairing(queryClient, id, status)
+      close()
+    },
+    [queryClient, close],
+  )
 
-  const requestQr = useCallback(async (id: string) => {
-    setError(null)
-    try {
-      const response = await loginDevice(id)
-      setQr(response)
-      setSecondsLeft(Math.max(1, Math.round(response.qr_duration)))
-    } catch (err) {
-      const apiError = toApiError(err)
-      if (apiError.code === 'ALREADY_LOGGED_IN') {
-        setError('This device is already logged in.')
-      } else {
-        setError(apiError.message)
+  const requestQr = useCallback(
+    async (id: string) => {
+      setError(null)
+      try {
+        const response = await loginDevice(id)
+        setQr(response)
+        setSecondsLeft(Math.max(1, Math.round(response.qr_duration)))
+      } catch (err) {
+        const apiError = toApiError(err)
+        if (apiError.code === 'ALREADY_LOGGED_IN') {
+          setError('This device is already logged in.')
+        } else {
+          setError(loginNotFoundMessage(err, queryClient) ?? apiError.message)
+        }
       }
-    }
-  }, [])
+    },
+    [queryClient],
+  )
 
   useEffect(() => {
     if (!deviceId) return
@@ -68,7 +75,7 @@ export function LoginQrDialog({
     const poll = window.setInterval(() => {
       void deviceStatus(deviceId)
         .then((status) => {
-          if (status.is_logged_in) succeed()
+          if (status.is_logged_in) succeed(deviceId, status)
         })
         .catch(() => undefined)
     }, STATUS_POLL_MS)
@@ -77,7 +84,7 @@ export function LoginQrDialog({
       if (event.code !== 'LOGIN_SUCCESS') return
       void deviceStatus(deviceId)
         .then((status) => {
-          if (status.is_logged_in) succeed()
+          if (status.is_logged_in) succeed(deviceId, status)
         })
         .catch(() => undefined)
     })

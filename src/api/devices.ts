@@ -1,4 +1,5 @@
 import type { DeviceStatus, LoginQr, PairCode, RegistryDevice } from '@/api/types'
+import { devicePath } from '@/lib/device-id'
 import { http, results } from '@/lib/http'
 
 /**
@@ -32,8 +33,6 @@ export interface AddDevicePayload {
   webhook_sign?: WebhookSign
 }
 
-const enc = encodeURIComponent
-
 /**
  * The devices this caller may address, optionally narrowed to one account.
  *
@@ -60,29 +59,27 @@ export async function addDevice(payload: AddDevicePayload): Promise<RegistryDevi
 }
 
 export async function removeDevice(deviceId: string): Promise<void> {
-  await http.delete(`/devices/${enc(deviceId)}`)
+  await http.delete(devicePath(deviceId))
 }
 
 export async function loginDevice(deviceId: string): Promise<LoginQr> {
-  return results(http.get(`/devices/${enc(deviceId)}/login`))
+  return results(http.get(devicePath(deviceId, '/login')))
 }
 
 export async function loginDeviceWithCode(deviceId: string, phone: string): Promise<PairCode> {
-  return results(
-    http.post(`/devices/${enc(deviceId)}/login/code`, undefined, { params: { phone } }),
-  )
+  return results(http.post(devicePath(deviceId, '/login/code'), undefined, { params: { phone } }))
 }
 
 export async function logoutDevice(deviceId: string): Promise<void> {
-  await http.post(`/devices/${enc(deviceId)}/logout`)
+  await http.post(devicePath(deviceId, '/logout'))
 }
 
 export async function reconnectDevice(deviceId: string): Promise<void> {
-  await http.post(`/devices/${enc(deviceId)}/reconnect`)
+  await http.post(devicePath(deviceId, '/reconnect'))
 }
 
 export async function deviceStatus(deviceId: string): Promise<DeviceStatus> {
-  return results(http.get(`/devices/${enc(deviceId)}/status`))
+  return results(http.get(devicePath(deviceId, '/status')))
 }
 
 /**
@@ -172,14 +169,14 @@ export interface UpdateDeviceWebhookPayload {
 }
 
 export async function getDeviceWebhook(deviceId: string): Promise<DeviceWebhookConfig> {
-  return results(http.get(`/devices/${enc(deviceId)}/webhook`))
+  return results(http.get(devicePath(deviceId, '/webhook')))
 }
 
 export async function updateDeviceWebhook(
   deviceId: string,
   payload: UpdateDeviceWebhookPayload,
 ): Promise<DeviceWebhookSettings> {
-  return results(http.patch(`/devices/${enc(deviceId)}/webhook`, payload))
+  return results(http.patch(devicePath(deviceId, '/webhook'), payload))
 }
 
 /** What `PATCH /devices/{id}/webhook/enabled` reports back. */
@@ -213,5 +210,5 @@ export async function setDeviceWebhookEnabled(
   deviceId: string,
   enabled: boolean,
 ): Promise<DeviceWebhookState> {
-  return results(http.patch(`/devices/${enc(deviceId)}/webhook/enabled`, { enabled }))
+  return results(http.patch(devicePath(deviceId, '/webhook/enabled'), { enabled }))
 }

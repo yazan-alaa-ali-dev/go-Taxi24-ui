@@ -15,8 +15,10 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { DeviceIdHint } from '@/features/devices/device-id-hint'
 import { deviceRejection } from '@/lib/account-devices'
 import { ADMIN_REJECTIONS, toActionErrorMessage } from '@/lib/auth-messages'
+import { deviceIdError } from '@/lib/device-id'
 import { accountDevicesKey } from '@/lib/query-keys'
 
 /**
@@ -95,11 +97,15 @@ export function AddDeviceDialog({ accountId }: { accountId: string }) {
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault()
+    if (idInvalid) return
     setFailure(null)
     submit.mutate({ mode, deviceId })
   }
 
   const attaching = mode === 'attach'
+  // Only a new id is checked. Attach names a device that already exists, and an
+  // existing id with a space in it must stay usable.
+  const idInvalid = !attaching && deviceIdError(deviceId) !== null
 
   return (
     <Dialog
@@ -163,7 +169,16 @@ export function AddDeviceDialog({ accountId }: { accountId: string }) {
               value={deviceId}
               onChange={(event) => setDeviceId(event.target.value)}
               required={attaching}
+              aria-invalid={idInvalid}
+              aria-describedby={idInvalid ? 'account-device-id-hint' : undefined}
             />
+            {!attaching && (
+              <DeviceIdHint
+                id="account-device-id-hint"
+                value={deviceId}
+                onUseSuggestion={setDeviceId}
+              />
+            )}
             <p className="text-muted-foreground text-xs">
               {attaching
                 ? 'Links a slot that already exists. Attaching it to the account it already belongs to changes nothing; a device belonging to another account is refused, and cannot be taken from it.'
@@ -178,7 +193,7 @@ export function AddDeviceDialog({ accountId }: { accountId: string }) {
           )}
 
           <DialogFooter>
-            <Button type="submit" disabled={submit.isPending}>
+            <Button type="submit" disabled={submit.isPending || idInvalid}>
               {submit.isPending && <Loader2 className="size-4 animate-spin" />}
               {attaching ? 'Attach device' : 'Create device'}
             </Button>

@@ -15,8 +15,10 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { DeviceIdHint } from '@/features/devices/device-id-hint'
 import { createdWithoutAccount } from '@/lib/account-devices'
 import { toApiError } from '@/lib/api-error'
+import { deviceIdError } from '@/lib/device-id'
 import { useDeviceStore } from '@/stores/device'
 
 /**
@@ -53,6 +55,7 @@ export function CreateDeviceDialog() {
   const selectDevice = useDeviceStore((state) => state.selectDevice)
   const [open, setOpen] = useState(false)
   const [deviceId, setDeviceId] = useState('')
+  const idInvalid = deviceIdError(deviceId) !== null
 
   const mutation = useMutation({
     mutationFn: addDevice,
@@ -74,6 +77,7 @@ export function CreateDeviceDialog() {
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault()
+    if (idInvalid) return
     mutation.mutate({ device_id: deviceId.trim() || undefined })
   }
 
@@ -99,16 +103,21 @@ export function CreateDeviceDialog() {
             <Input
               id="device-id"
               placeholder="auto-generated when empty"
+              autoComplete="off"
+              spellCheck={false}
               value={deviceId}
               onChange={(event) => setDeviceId(event.target.value)}
+              aria-invalid={idInvalid}
+              aria-describedby={idInvalid ? 'device-id-hint' : undefined}
             />
+            <DeviceIdHint id="device-id-hint" value={deviceId} onUseSuggestion={setDeviceId} />
             <p className="text-muted-foreground text-xs">
               To create a device that belongs to a customer account from the start, use the devices
               screen of that account instead.
             </p>
           </div>
           <DialogFooter>
-            <Button type="submit" disabled={mutation.isPending}>
+            <Button type="submit" disabled={mutation.isPending || idInvalid}>
               {mutation.isPending && <Loader2 className="size-4 animate-spin" />}
               Add device
             </Button>
