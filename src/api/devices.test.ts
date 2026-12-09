@@ -8,7 +8,13 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { useAuth } from '@/stores/auth'
 import { http } from '@/lib/http'
 import {
+  deviceStatus,
   getDeviceWebhook,
+  loginDevice,
+  loginDeviceWithCode,
+  logoutDevice,
+  reconnectDevice,
+  removeDevice,
   setDeviceWebhookEnabled,
   updateDeviceWebhook,
   type DeviceWebhookConfig,
@@ -143,5 +149,44 @@ describe('clearing a webhook URL', () => {
     const body = JSON.parse(sent[0].data as string) as Record<string, unknown>
     expect(body.webhook_url).toBe('')
     expect(Object.keys(body)).toContain('webhook_url')
+  })
+})
+
+describe('an existing device id with spaces and brackets', () => {
+  // A device created before ids were restricted stays manageable: every call
+  // sends its id encoded exactly once. Not raw (a space is not a valid URL), and
+  // not twice (`%2520` names a different device).
+  const OLD_ID = 'USA Number (n8n)'
+  const ONCE = '/devices/USA%20Number%20(n8n)'
+
+  it('reads its status at a once-encoded path', async () => {
+    const sent = respondWith({ device_id: OLD_ID, is_connected: true, is_logged_in: true })
+    await deviceStatus(OLD_ID)
+    expect(sent[0].url).toBe(`${ONCE}/status`)
+  })
+
+  it('logs in, by QR and by code, at a once-encoded path', async () => {
+    const sent = respondWith({ qr_link: 'x', qr_duration: 30, pair_code: 'ABCD-EFGH' })
+    await loginDevice(OLD_ID)
+    await loginDeviceWithCode(OLD_ID, '628960561')
+    expect(sent[0].url).toBe(`${ONCE}/login`)
+    expect(sent[1].url).toBe(`${ONCE}/login/code`)
+  })
+
+  it('logs out, reconnects and deletes at a once-encoded path', async () => {
+    const sent = respondWith(null)
+    await logoutDevice(OLD_ID)
+    await reconnectDevice(OLD_ID)
+    await removeDevice(OLD_ID)
+    expect(sent.map((config) => config.url)).toEqual([`${ONCE}/logout`, `${ONCE}/reconnect`, ONCE])
+    for (const config of sent) {
+      expect(config.url).not.toContain(' ')
+      expect(config.url).not.toContain('%25')
+    }
+  })
+
+  it('rejects with the 404 the server now answers for an unknown device', async () => {
+    respondWith(null, 404)
+    await expect(loginDevice('no-such-device')).rejects.toMatchObject({ status: 404 })
   })
 })

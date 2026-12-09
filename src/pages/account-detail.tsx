@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { AccountDevicesPanel } from '@/features/account-devices/account-devices-panel'
 import { SmsFallbackCard } from '@/features/account-settings/sms-fallback-card'
+import { ServiceKeysPanel } from '@/features/service-keys/service-keys-panel'
 import { UsersPanel } from '@/features/user-admin/users-panel'
 import { useAccounts } from '@/hooks/use-accounts'
 import { useHasPermission } from '@/hooks/use-permissions'
@@ -73,6 +74,11 @@ function AccountDetail({ accountId }: { accountId: string }) {
   // exists at all, and `GET /auth/users` requires the permission, so a tab
   // without it would manufacture a 403 for anyone who clicked it.
   const mayManageUsers = useHasPermission(PERMISSIONS.USERS_MANAGE)
+  // Service keys (docs/service-keys-frontend-guide.md §1): hidden entirely
+  // without `accounts.manage`. The route is already guarded on it, so this is
+  // the guide's rule written where the tab is declared rather than a second
+  // control — and it keeps the tab correct if the route guard ever moves.
+  const mayManageServiceKeys = useHasPermission(PERMISSIONS.ACCOUNTS_MANAGE)
   // The device count that stood here in z8pmx9mf18 is gone, and it removed a
   // duplicate RENDERING rather than a duplicate request: two observers of
   // accountDevicesKey(id) share one cache entry and one fetch either way. The
@@ -120,6 +126,7 @@ function AccountDetail({ accountId }: { accountId: string }) {
               requires alongside scope. A second guard here would hide the tab
               from nobody and read like a control it is not. */}
           <TabsTrigger value="settings">Settings</TabsTrigger>
+          {mayManageServiceKeys && <TabsTrigger value="service-keys">Service Keys</TabsTrigger>}
         </TabsList>
         <TabsContent value="devices">
           <AccountDevicesPanel accountId={accountId} />
@@ -132,6 +139,11 @@ function AccountDetail({ accountId }: { accountId: string }) {
         <TabsContent value="settings">
           <SmsFallbackCard accountId={accountId} state={smsFallback} />
         </TabsContent>
+        {mayManageServiceKeys && (
+          <TabsContent value="service-keys">
+            <ServiceKeysPanel accountId={accountId} />
+          </TabsContent>
+        )}
       </Tabs>
     </div>
   )

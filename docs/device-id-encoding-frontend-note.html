@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ملاحظة للفرونت: معرّف الجهاز device_id والترميز</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=IBM+Plex+Mono&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f1216; --panel: #171b21; --border: #2a313b;
+    --text: #e4e8ee; --muted: #9aa5b4; --accent: #6cb6ff;
+    --ok: #57d18a; --warn: #f0b85a; --bad: #ff7b72;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: "IBM Plex Sans Arabic", "Noto Naskh Arabic", "Cairo", sans-serif;
+    font-size: 17px; line-height: 1.9;
+  }
+  main { max-width: 860px; margin: 0 auto; padding: 40px 24px 80px; }
+  h1 { font-size: 1.7rem; margin: 0 0 6px; }
+  h2 { font-size: 1.25rem; margin: 40px 0 12px; color: var(--accent);
+       border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+  p, li { margin: 6px 0; }
+  .meta { color: var(--muted); font-size: .95rem; }
+  .card { background: var(--panel); border: 1px solid var(--border);
+          border-radius: 10px; padding: 14px 18px; margin: 14px 0; }
+  .card.ok { border-inline-start: 4px solid var(--ok); }
+  .card.warn { border-inline-start: 4px solid var(--warn); }
+  .card.bad { border-inline-start: 4px solid var(--bad); }
+  code { font-family: "IBM Plex Mono", monospace; background: #222831;
+         padding: 1px 6px; border-radius: 4px; font-size: .9em; direction: ltr;
+         unicode-bidi: embed; }
+  pre { direction: ltr; text-align: left; background: #0b0e12;
+        border: 1px solid var(--border); border-radius: 8px; padding: 14px;
+        overflow-x: auto; font-family: "IBM Plex Mono", monospace;
+        font-size: .88rem; line-height: 1.6; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+  th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: right; }
+  th { background: #1d232b; }
+  .yes { color: var(--ok); font-weight: 600; }
+  .no { color: var(--bad); font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+
+<h1>ملاحظة للفرونت: معرّف الجهاز <code>device_id</code></h1>
+<p class="meta">الموضوع: جهاز يظهر <code>disconnected</code> رغم أن الهاتف متصل · التاريخ: 2026-12-09</p>
+
+<h2>١. الملخص السريع</h2>
+<div class="card bad">
+  <p>أُنشئ جهاز بمعرّف فيه مسافات وأقواس: <code>USA Number (n8n)</code>.</p>
+  <p>بعد مسح الـ QR code يقول <code>/status</code> إن الجهاز <code>is_connected: true</code>،</p>
+  <p>بينما قائمة <code>GET /devices</code> تعرضه <code>disconnected</code>.</p>
+  <p>السبب: <strong>جهازان مختلفان</strong> في السيرفر، لا جهاز واحد.</p>
+</div>
+
+<h2>٢. ماذا حدث بالضبط</h2>
+<ol>
+  <li><code>POST /devices</code> أرسل المعرّف داخل الـ JSON body، فأُنشئ <code>USA Number (n8n)</code> بشكل صحيح.</li>
+  <li>طلب الـ login ذهب إلى <code>/devices/USA%20Number%20(n8n)/login</code>، وهذا URL-encoding صحيح من الفرونت.</li>
+  <li>الباك إند <strong>لا يفك ترميز</strong> الـ path parameter، فقرأ المعرّف حرفياً: <code>USA%20Number%20(n8n)</code>.</li>
+  <li>لم يجد جهازاً بهذا الاسم، فأنشأ <strong>جهازاً شبحاً</strong> جديداً بلا account.</li>
+  <li>الـ QR الذي مُسح يخصّ الجهاز الشبح، لذلك اتصل الشبح وبقي الأصلي <code>disconnected</code>.</li>
+  <li>القائمة مع <code>account_id=n8n</code> تُظهر الأصلي فقط، لأن الشبح بلا account.</li>
+</ol>
+
+<div class="card ok">
+  <p><strong>مهم:</strong> الفرونت <strong>ليس مخطئاً</strong> في استخدام <code>encodeURIComponent</code>.</p>
+  <p>الخلل الأساسي في الباك إند، وسيُصلَح هناك (انظر القسم ٥).</p>
+  <p>المطلوب من الفرونت إجراءات وقائية حتى لا يتكرر الأمر.</p>
+</div>
+
+<h2>٣. المطلوب من الفرونت</h2>
+
+<h3>أ) قيّد صيغة المعرّف في نموذج الإنشاء</h3>
+<p>اسمح فقط بأحرف إنجليزية وأرقام و <code>-</code> و <code>_</code>، بلا مسافات أو أقواس أو أحرف عربية.</p>
+<pre>// device id validation in the "Add device" form
+const DEVICE_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
+
+function isValidDeviceId(id) {
+  return DEVICE_ID_PATTERN.test(id.trim());
+}
+// error message: "Use English letters, digits, - and _ only (no spaces)"</pre>
+
+<h3>ب) اقترح slug تلقائياً من الاسم المكتوب</h3>
+<p>إذا كتب المستخدم اسماً حراً، حوّله إلى slug واعرضه قبل الإرسال:</p>
+<pre>function toDeviceSlug(name) {
+  return name.trim().toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")   // spaces, brackets, symbols → "-"
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 64);
+}
+// "USA Number (n8n)"  →  "usa-number-n8n"</pre>
+
+<h3>ج) استمر في الترميز دائماً</h3>
+<p><strong>لا تحذف</strong> <code>encodeURIComponent</code> من بناء الروابط، فإرسال مسافة خام في الـ URL غير صالح.</p>
+<pre>const url = `/devices/${encodeURIComponent(deviceId)}/status`;</pre>
+
+<h3>د) اعرض الحالة من مصدر واحد</h3>
+<ul>
+  <li>بعد نجاح الـ login، أعد جلب <code>GET /devices</code> واعرض الحالة منه.</li>
+  <li>إذا اختلف <code>/status</code> عن القائمة، اعرض تحذيراً بدل الحالة المتضاربة.</li>
+  <li>قارن <code>results.device_id</code> في ردّ <code>/status</code> بالمعرّف المرسَل. إذا عاد مرمَّزاً (فيه <code>%</code>) فهذه علامة على المشكلة نفسها.</li>
+</ul>
+
+<h2>٤. تنظيف الجهاز الحالي (مرة واحدة)</h2>
+<table>
+  <tr><th>#</th><th>الخطوة</th><th>الطلب</th></tr>
+  <tr><td>1</td><td>احذف الجهاز الشبح المرمَّز</td><td><code>DELETE /devices/USA%20Number%20(n8n)</code></td></tr>
+  <tr><td>2</td><td>احذف الجهاز الأصلي غير المربوط</td><td>من الواجهة أو بعد إصلاح الباك</td></tr>
+  <tr><td>3</td><td>أنشئ الجهاز بمعرّف نظيف</td><td><code>usa-number-n8n</code></td></tr>
+  <tr><td>4</td><td>نفّذ الـ login وامسح الـ QR من جديد</td><td><code>GET /devices/usa-number-n8n/login</code></td></tr>
+</table>
+
+<h2>٥. إصلاح الباك إند (قيد التنفيذ)</h2>
+<table>
+  <tr><th>الإصلاح</th><th>الأثر</th></tr>
+  <tr><td>فك ترميز <code>device_id</code> في كل مسارات <code>/devices/:device_id</code></td><td>المعرّفات القديمة التي فيها مسافات ستعمل بشكل صحيح</td></tr>
+  <tr><td>رفض الـ login بـ <code>404</code> لجهاز غير موجود</td><td>لن يُنشأ أي جهاز شبح بعد الآن عند خطأ في المعرّف</td></tr>
+  <tr><td>(اختياري) تقييد صيغة المعرّف عند <code>POST /devices</code></td><td>يطابق تحقق الفرونت ويمنع المشكلة من جذورها</td></tr>
+</table>
+<p>حتى بعد إصلاح الباك إند، يبقى تقييد الصيغة في الفرونت <strong>مُستحسَناً</strong>، فمعرّف بسيط أسهل في الـ logs والـ webhooks.</p>
+
+</main>
+</body>
+</html>

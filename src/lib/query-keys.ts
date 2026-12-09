@@ -63,3 +63,10 @@ export const deviceWebhookKey = (deviceId: string) => ['device-webhook', deviceI
  * stable hash.
  */
 export const usersKey = (page: { limit: number; offset: number }) => ['users', page] as const
+
+/**
+ * `GET /accounts/{id}/service-keys` — the account's key views. Holds no secret:
+ * the list carries `key_prefix` only, and the one response with a raw key
+ * (`POST`) is never written into this entry.
+ */
+export const serviceKeysKey = (accountId: string) => ['service-keys', accountId] as const

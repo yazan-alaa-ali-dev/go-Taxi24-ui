@@ -1,0 +1,1008 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تشغيل GOWA على حاسب المدير (Ubuntu) عبر RustDesk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0f1216; --panel:#161b22; --panel2:#1c232c; --line:#2a333e;
+    --text:#e6e9ee; --muted:#9aa5b1; --accent:#5fb3ff; --ok:#4cc38a;
+    --warn:#f0b54a; --bad:#ff6b6b; --code:#0b0e12;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font-family:"IBM Plex Sans Arabic","Noto Naskh Arabic","Cairo",sans-serif;
+    font-size:17px;line-height:1.9}
+  .wrap{max-width:960px;margin:0 auto;padding:40px 22px 90px}
+  header{border-bottom:1px solid var(--line);padding-bottom:22px;margin-bottom:28px}
+  h1{font-size:30px;margin:0 0 8px;line-height:1.4}
+  .sub{color:var(--muted);margin:0}
+  h2{font-size:23px;margin:52px 0 14px;padding-top:10px;border-top:1px solid var(--line)}
+  h2 .n{display:inline-block;min-width:34px;height:34px;line-height:34px;text-align:center;
+    border-radius:8px;background:var(--panel2);color:var(--accent);margin-left:10px;font-size:18px}
+  h3{font-size:19px;margin:30px 0 8px;color:#cfd8e3}
+  h4{font-size:17px;margin:22px 0 6px;color:var(--accent)}
+  p{margin:10px 0}
+  a{color:var(--accent)}
+  code{font-family:"JetBrains Mono",Consolas,monospace;font-size:14.5px;background:var(--panel2);
+    padding:1px 6px;border-radius:5px;direction:ltr;unicode-bidi:embed}
+  pre{direction:ltr;text-align:left;background:var(--code);border:1px solid var(--line);
+    border-radius:10px;padding:16px 18px;overflow-x:auto;margin:12px 0;position:relative}
+  pre code{background:none;padding:0;font-size:14px;line-height:1.7;color:#d6e2ee}
+  pre .c{color:#6f7f8f}
+  .copy{position:absolute;top:8px;right:8px;background:var(--panel2);color:var(--muted);
+    border:1px solid var(--line);border-radius:6px;font:12px "IBM Plex Sans Arabic",sans-serif;
+    padding:3px 10px;cursor:pointer}
+  .copy:hover{color:var(--text)}
+  .box{border:1px solid var(--line);border-right:4px solid var(--accent);background:var(--panel);
+    border-radius:10px;padding:14px 18px;margin:16px 0}
+  .box.warn{border-right-color:var(--warn)}
+  .box.bad{border-right-color:var(--bad)}
+  .box.ok{border-right-color:var(--ok)}
+  .box b.t{display:block;margin-bottom:4px}
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15.5px}
+  th,td{border:1px solid var(--line);padding:9px 12px;vertical-align:top;text-align:right}
+  th{background:var(--panel2);color:#cfd8e3}
+  td{background:var(--panel)}
+  ol li,ul li{margin:6px 0}
+  nav.toc{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 22px}
+  nav.toc ol{margin:6px 0;padding-right:20px;columns:2;column-gap:36px}
+  nav.toc a{text-decoration:none}
+  .flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}
+  .flow span{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-size:15px}
+  .flow i{color:var(--muted);font-style:normal}
+  .qa{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 20px;margin:16px 0}
+  .qa .q{color:var(--accent);font-weight:700}
+  .tag{display:inline-block;font-size:12.5px;padding:1px 8px;border-radius:20px;background:var(--panel2);color:var(--muted);margin-right:6px}
+  @media (max-width:640px){nav.toc ol{columns:1}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>تشغيل مشروع GOWA على حاسب المدير (Ubuntu) عبر RustDesk</h1>
+  <p class="sub">دليل خطوة بخطوة لتشغيل <code>go-whatsapp-web-multidevice</code> على <b>local server</b> يعمل بنظام <code>Ubuntu Linux</code>، باستخدام <code>Docker Engine</code> و <code>docker compose</code>.</p>
+  <p class="sub">آخر تحديث: 2026-12-06 (تم تحويل الدليل من Windows إلى <code>Ubuntu</code> بناءً على صورة الشاشة) · كل سؤال جديد يُضاف في قسم <a href="#qa">Q&amp;A</a>.</p>
+</header>
+
+<nav class="toc">
+  <b>المحتويات</b>
+  <ol>
+    <li><a href="#big">الصورة الكاملة (big picture)</a></li>
+    <li><a href="#ask">أسئلة اطرحها على المدير</a></li>
+    <li><a href="#rustdesk">تجهيز جلسة RustDesk</a></li>
+    <li><a href="#terminal">فتح الـ Terminal</a></li>
+    <li><a href="#check">فحص الحاسب (system check)</a></li>
+    <li><a href="#install">تثبيت Docker Engine و Git</a></li>
+    <li><a href="#code">نقل الكود إلى الحاسب</a></li>
+    <li><a href="#env">إعداد ملف .env</a></li>
+    <li><a href="#run">البناء والتشغيل (build &amp; run)</a></li>
+    <li><a href="#login">أول دخول وربط رقم WhatsApp</a></li>
+    <li><a href="#alive">إبقاء الخدمة شغّالة دائماً</a></li>
+    <li><a href="#access">الوصول من خارج الحاسب</a></li>
+    <li><a href="#ops">التحديث والنسخ الاحتياطي</a></li>
+    <li><a href="#trouble">حل المشاكل (troubleshooting)</a></li>
+    <li><a href="#done">قائمة التحقق النهائية</a></li>
+    <li><a href="#qa">أسئلة وأجوبة (Q&amp;A)</a></li>
+  </ol>
+</nav>
+
+<!-- ============================================================ -->
+<h2 id="big"><span class="n">1</span>الصورة الكاملة (big picture)</h2>
+<p>من صورة الشاشة: الحاسب يعمل بنظام <b>Ubuntu</b> (واجهة <code>GNOME</code>، والخلفية تشير غالباً إلى <code>Ubuntu 24.04 LTS</code>)، ولهذا لا توجد قائمة <code>Start</code>.
+الخبر الجيد أن Linux <b>أنسب</b> لتشغيل سيرفر من Windows.</p>
+<p><code>RustDesk</code> مجرد أداة <b>remote desktop</b>: تتحكم بها في شاشة حاسب المدير، ثم تعمل عليه بشكل طبيعي عبر الـ <code>Terminal</code>.</p>
+
+<div class="flow">
+  <span>حاسبك (Windows)</span><i>←</i>
+  <span>RustDesk (remote control)</span><i>←</i>
+  <span>حاسب المدير (Ubuntu)</span><i>←</i>
+  <span>Docker Engine</span><i>←</i>
+  <span>container: whatsapp_go</span><i>←</i>
+  <span>http://localhost:3020</span>
+</div>
+
+<div class="box ok">
+  <b class="t">لماذا Docker؟</b>
+  المشروع يستخدم <code>mattn/go-sqlite3</code> (يحتاج <code>CGO</code> و <code>gcc</code>)، ويحتاج أدوات مثل <code>ffmpeg</code> و <code>libwebp</code> و <code>poppler-utils</code>.
+  الـ <code>Dockerfile</code> الموجود في الـ repo يثبّت كل ذلك تلقائياً. وعلى Linux تعمل خدمة Docker <b>عند الإقلاع</b> بدون الحاجة لتسجيل دخول أي مستخدم.
+</div>
+
+<p>معلومات أساسية من الـ repo نفسه:</p>
+<table>
+  <tr><th>البند</th><th>القيمة</th></tr>
+  <tr><td>اسم الـ service</td><td><code>whatsapp_go</code></td></tr>
+  <tr><td>المنفذ (port mapping)</td><td><code>3020</code> على الحاسب ← <code>3000</code> داخل الـ container</td></tr>
+  <tr><td>ملف الإعدادات</td><td><code>src/.env</code> (عبر <code>env_file</code>)</td></tr>
+  <tr><td>البيانات الدائمة (volumes)</td><td><code>./storages</code> (قواعد بيانات WhatsApp) و <code>./statics</code> (الـ media والـ QR)</td></tr>
+  <tr><td>فحص الصحة</td><td><code>GET /health</code> (لا يحتاج authentication)</td></tr>
+  <tr><td>الـ restart policy</td><td><code>on-failure</code></td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="ask"><span class="n">2</span>أسئلة اطرحها على المدير قبل البدء</h2>
+<ol>
+  <li><b>كلمة سر المستخدم:</b> الأوامر التي تبدأ بـ <code>sudo</code> تطلب كلمة سر المستخدم على الحاسب (المستخدم الظاهر في الجلسة). هل لديك هي وصلاحية <code>sudo</code>؟</li>
+  <li><b>إعادة التشغيل:</b> هل مسموح لك بعمل <code>reboot</code>؟ وهل يوجد من يُدخل كلمة السر إن لم يرجع <code>RustDesk</code>؟</li>
+  <li><b>هل يبقى الحاسب شغّالاً 24/7</b>؟</li>
+  <li><b>القرص المستخدم:</b> في الحاسب أكثر من <code>SSD</code> (ظاهرة في الشريط الجانبي). على أيها نضع المشروع والبيانات؟</li>
+  <li><b>من يحتاج الوصول للـ API؟</b> فقط من نفس الحاسب، أم من الشبكة المحلية (<code>LAN</code>)، أم من الإنترنت عبر <code>domain</code>؟</li>
+  <li><b>عنوان الـ webhook:</b> ما الـ URL الذي سيستقبل الرسائل الواردة (backend الخاص بكم)؟</li>
+  <li><b>رقم WhatsApp:</b> من سيمسك الهاتف لعمل <code>QR scan</code> عند ربط الرقم؟</li>
+</ol>
+
+<!-- ============================================================ -->
+<h2 id="rustdesk"><span class="n">3</span>تجهيز جلسة RustDesk</h2>
+
+<h3>3.1 الصلاحيات أثناء الجلسة</h3>
+<p>في نافذة <code>Permissions</code> الظاهرة على حاسب المدير، تأكد أن هذه الأيقونات مفعّلة (باللون الأزرق):</p>
+<table>
+  <tr><th>الأيقونة</th><th>الاستخدام</th></tr>
+  <tr><td>لوحة المفاتيح (keyboard)</td><td>الكتابة في الـ Terminal</td></tr>
+  <tr><td>الحافظة (clipboard)</td><td>نسخ الأوامر من هذا الملف ولصقها هناك</td></tr>
+  <tr><td>الملف (file transfer)</td><td>نقل ملفات مثل <code>.env</code> أو <code>zip</code> المشروع</td></tr>
+  <tr><td>إعادة التشغيل (restart)</td><td>إعادة تشغيل الحاسب عن بعد</td></tr>
+</table>
+<p>في <code>Terminal</code> على Linux يكون اللصق بـ <b><code>Ctrl+Shift+V</code></b> وليس <code>Ctrl+V</code>.</p>
+
+<h3>3.2 تأكد من الوصول بعد الـ reboot (مهم جداً)</h3>
+<div class="box bad">
+  <b class="t">الخطر الأكبر في هذه المهمة</b>
+  إذا أعدت تشغيل الحاسب ولم يرجع <code>RustDesk</code> تلقائياً، ستفقد الاتصال ولن تعود إلا إذا تدخّل المدير بنفسه.
+</div>
+<p>قبل أي <code>reboot</code> افحص الآتي في الـ Terminal:</p>
+<pre><code><span class="c"># هل RustDesk يعمل كـ service ويبدأ مع الإقلاع؟ (المطلوب: enabled و active)</span>
+systemctl is-enabled rustdesk
+systemctl is-active rustdesk
+
+<span class="c"># نوع جلسة الرسوميات: x11 أو wayland</span>
+echo $XDG_SESSION_TYPE</code></pre>
+<ul>
+  <li>اطلب من المدير ضبط <b>permanent password</b> من إعدادات <code>RustDesk → Security</code> بدلاً من كلمة السر المؤقتة.</li>
+  <li>إن كانت النتيجة <code>wayland</code>: <code>RustDesk</code> على Wayland <b>لا يستطيع عرض شاشة تسجيل الدخول</b> بعد الـ reboot، وقد يطلب موافقة على مشاركة الشاشة كل مرة.
+      الحل الشائع (بموافقة المدير) هو تفعيل <code>X11</code>:</li>
+</ul>
+<pre><code><span class="c"># إلغاء Wayland في GDM — يُطبَّق بعد reboot (استشر المدير قبلها)</span>
+sudo sed -i 's/^#\?WaylandEnable=.*/WaylandEnable=false/' /etc/gdm3/custom.conf
+grep WaylandEnable /etc/gdm3/custom.conf</code></pre>
+<p>بديل آخر: تفعيل <code>Automatic Login</code> من <code>Settings → System → Users</code>، لكنه أضعف أمنياً.</p>
+
+<div class="box">
+  <b class="t">خلاصة عملية</b>
+  أغلب خطوات هذا الدليل <b>لا تحتاج reboot</b> أصلاً. أجّل أي reboot إلى نهاية العمل، وبحضور المدير أو بعد التأكد من البنود أعلاه.
+</div>
+
+<h3 id="offline">3.3 خطأ: the target device is offline or does not exist</h3>
+<p>معنى الرسالة: خادم RustDesk (<code>rendezvous / ID server</code>) لا يرى حاسب المدير متصلاً الآن. المشكلة <b>في جهة حاسب المدير</b> وليست في إنترنتك،
+لذلك لا يمكن حلها من حاسبك؛ تحتاج شخصاً عند الحاسب.</p>
+
+<table>
+  <tr><th>#</th><th>السبب المحتمل</th><th>كيف يتأكد المدير</th><th>الحل</th></tr>
+  <tr><td>1</td><td>الحاسب في <code>suspend</code> أو مطفأ (الأكثر شيوعاً — Ubuntu Desktop ينام تلقائياً بعد خمول)</td><td>الشاشة سوداء ولا تستجيب للفأرة</td><td>تحريك الفأرة أو زر الـ power، ثم تطبيق القسم 11.1 فوراً</td></tr>
+  <tr><td>2</td><td>الحاسب أُعيد تشغيله ويقف عند شاشة تسجيل الدخول (خصوصاً مع <code>Wayland</code>)</td><td>تظهر شاشة اختيار المستخدم وكلمة السر</td><td>تسجيل الدخول، ثم تطبيق القسم 3.2 (X11 / service)</td></tr>
+  <tr><td>3</td><td>خدمة RustDesk متوقفة</td><td>فتح RustDesk: أسفل النافذة <b>Not ready</b> بدل النقطة الخضراء <b>Ready</b></td><td><code>sudo systemctl enable --now rustdesk</code> ثم <code>sudo systemctl restart rustdesk</code></td></tr>
+  <tr><td>4</td><td>الحاسب نفسه فقد الإنترنت (كابل، Wi-Fi، router)</td><td>فتح أي موقع في Firefox على الحاسب</td><td>إصلاح الاتصال؛ ويُفضَّل كابل <code>Ethernet</code> للسيرفر</td></tr>
+  <tr><td>5</td><td>تعارض شبكة Docker مع شبكة المكتب (نادر: إذا انقطع مباشرة بعد <code>gowa up</code>)</td><td>الإنترنت على الحاسب لا يعمل بعد تشغيل المشروع</td><td>أرسل لي ناتج الأوامر أدناه؛ مؤقتاً <code>gowa down</code> يعيد الشبكة</td></tr>
+  <tr><td>6</td><td>الـ ID تغيّر أو مكتوب خطأ</td><td>قراءة الـ ID من نافذة RustDesk على الحاسب</td><td>تحديث الـ ID في <code>Favorites</code> عندك</td></tr>
+</table>
+
+<p><b>أوامر يشغّلها المدير على الحاسب</b> (Terminal) وتصوير الناتج لك:</p>
+<pre><code><span class="c"># هل خدمة RustDesk تعمل وتبدأ مع الإقلاع؟</span>
+systemctl is-active rustdesk; systemctl is-enabled rustdesk
+
+<span class="c"># هل للحاسب إنترنت؟</span>
+ping -c 3 8.8.8.8
+ping -c 3 rs-ny.rustdesk.com
+
+<span class="c"># متى أُقلع الحاسب آخر مرة؟ وهل نام؟</span>
+uptime -s
+journalctl -b -0 --no-pager | grep -iE 'suspend|sleep' | tail -5
+
+<span class="c"># فحص تعارض Docker مع شبكة المكتب (السبب 5)</span>
+ip -4 route
+docker network inspect $(docker network ls -q) --format '{{.Name}} {{range .IPAM.Config}}{{.Subnet}}{{end}}'</code></pre>
+
+<div class="box ok">
+  <b class="t">الوقاية: كي لا يتكرر</b>
+  <ol>
+    <li>عطّل الـ <code>suspend</code> نهائياً (القسم 11.1) — هذا يحل أغلب حالات الـ offline.</li>
+    <li><code>sudo systemctl enable rustdesk</code>، و <code>permanent password</code>، وجلسة <code>X11</code> (القسم 3.2).</li>
+    <li>اطلب من المدير ضبط <b>BIOS → Restore on AC power loss = Power On</b> كي يقلع الحاسب وحده بعد انقطاع الكهرباء.</li>
+    <li><b>قناة وصول ثانية</b> احتياطية: <code>openssh-server</code> + <code>Tailscale</code>؛ تعطيك <code>ssh</code> للـ Terminal حتى لو تعطّل RustDesk (تحتاج موافقة المدير).</li>
+  </ol>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="terminal"><span class="n">4</span>فتح الـ Terminal</h2>
+<p>في Ubuntu لا توجد قائمة <code>Start</code>؛ البديل هو <b>Show Apps</b>:</p>
+<ol>
+  <li>اضغط زر <b>Show Apps</b> (المربعات التسعة) أسفل الشريط الجانبي الأيسر، أو اضغط زر <code>Super</code> (زر Windows).</li>
+  <li>اكتب <code>Terminal</code> وافتحه.</li>
+  <li>اختصار أسرع: <code>Ctrl+Alt+T</code> (إن لم يصل عبر RustDesk، استخدم الطريقة الأولى).</li>
+</ol>
+<p>كل الأوامر التالية تُكتب في هذا الـ Terminal. نصيحة: اضغط بزر الفأرة الأيمن على أيقونته في الشريط واختر <code>Pin to Dash</code>.</p>
+
+<!-- ============================================================ -->
+<h2 id="check"><span class="n">5</span>فحص الحاسب (system check)</h2>
+<pre><code><span class="c"># نسخة النظام والمعمارية (المتوقع x86_64)</span>
+lsb_release -a
+uname -m
+
+<span class="c"># المعالج والذاكرة</span>
+nproc
+free -h
+
+<span class="c"># الأقراص والمساحة الحرة</span>
+lsblk -o NAME,SIZE,TYPE,MOUNTPOINT
+df -h
+
+<span class="c"># هل لديك صلاحية sudo؟ (سيطلب كلمة السر)</span>
+sudo -v && echo "sudo OK"
+
+<span class="c"># هل الإنترنت يعمل؟</span>
+curl -sI https://download.docker.com | head -1</code></pre>
+
+<table>
+  <tr><th>المتطلب</th><th>الحد الأدنى المقترح</th></tr>
+  <tr><td>النظام</td><td><code>Ubuntu 22.04</code> أو <code>24.04</code> (64-bit)</td></tr>
+  <tr><td>الذاكرة RAM</td><td>4 GB أو أكثر (الخدمة نفسها خفيفة)</td></tr>
+  <tr><td>المساحة الحرة</td><td>15 GB على الأقل على القرص الرئيسي <code>/</code> (Docker يخزّن الـ images في <code>/var/lib/docker</code>)</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="install"><span class="n">6</span>تثبيت Docker Engine و Git</h2>
+<p>على Linux نستخدم <b>Docker Engine</b> مباشرة (وليس <code>Docker Desktop</code>)، من الـ <code>apt repository</code> الرسمي لـ Docker.</p>
+
+<h3>6.1 إزالة أي نسخ قديمة متعارضة (آمن حتى لو لم تكن موجودة)</h3>
+<pre><code>for pkg in docker.io docker-doc docker-compose docker-compose-v2 podman-docker containerd runc; do
+  sudo apt-get remove -y $pkg
+done</code></pre>
+
+<div class="box warn">
+  <b class="t">ملاحظة من التنفيذ الفعلي: كان على الحاسب docker.io مثبّتاً</b>
+  الأمر السابق أزال <code>docker.io</code> و <code>docker-compose-v2</code> و <code>containerd</code> و <code>runc</code> (نسخ Ubuntu).
+  الإزالة <b>لا تحذف</b> البيانات في <code>/var/lib/docker</code>، لكن أي containers كانت تعمل عليها <b>توقفت الآن</b>.
+  بعد تثبيت <code>docker-ce</code> (الخطوة 6.3) تأكد بـ <code>docker ps -a</code> و <code>docker images</code>:
+  إن ظهرت containers لا تخص مشروعنا، أخبر المدير وأعد تشغيلها بـ <code>docker start &lt;name&gt;</code>.
+</div>
+
+<h3>6.2 إضافة الـ repository الرسمي</h3>
+<pre><code>sudo apt-get update
+sudo apt-get install -y ca-certificates curl git
+sudo install -m 0755 -d /etc/apt/keyrings
+sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+sudo chmod a+r /etc/apt/keyrings/docker.asc
+
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "${UBUNTU_CODENAME:-$VERSION_CODENAME}") stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null</code></pre>
+<p>هذه الأوامر لا تطبع شيئاً عند النجاح. تحقق أنها تمت:</p>
+<pre><code>ls -l /etc/apt/keyrings/docker.asc
+cat /etc/apt/sources.list.d/docker.list
+<span class="c"># المتوقع سطر ينتهي بـ: https://download.docker.com/linux/ubuntu noble stable</span></code></pre>
+
+<h3>6.3 تثبيت Docker و Compose plugin</h3>
+<pre><code>sudo apt-get update
+sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+
+<span class="c"># تشغيل Docker الآن وعند كل إقلاع</span>
+sudo systemctl enable --now docker containerd</code></pre>
+
+<h3>6.3.1 إذا ظهر: Job for docker.service failed</h3>
+<p>هذا ما حدث فعلاً عند التنفيذ: <code>docker-ce</code> تثبّت بنجاح، لكن الخدمة لم تبدأ. السبب غالباً بقايا من <code>docker.io</code> القديم
+(مثل <code>docker.socket</code> قديم ما زال active، أو ملف <code>/etc/docker/daemon.json</code> بإعدادات لا تناسب النسخة الجديدة).</p>
+<p><b>المحاولة الأولى (آمنة):</b> إعادة تحميل الـ units وتشغيل الخدمات بالترتيب الصحيح:</p>
+<pre><code>sudo systemctl daemon-reload
+sudo systemctl reset-failed docker.service docker.socket
+sudo systemctl enable --now containerd
+sudo systemctl enable --now docker.socket docker.service
+systemctl is-active containerd docker</code></pre>
+<p>إن طبعت السطران <code>active</code>، انتقل إلى 6.4. وإلا اجمع التشخيص التالي:</p>
+<pre><code>sudo systemctl status docker --no-pager -l | tail -25
+sudo journalctl -u docker --no-pager -n 60
+ls -l /etc/docker/
+sudo cat /etc/docker/daemon.json</code></pre>
+
+<table>
+  <tr><th>ما يظهر في الـ journal</th><th>المعنى</th><th>الحل</th></tr>
+  <tr><td><code>unable to configure the Docker daemon with file /etc/docker/daemon.json</code></td><td>إعداد قديم غير متوافق</td><td><code>sudo mv /etc/docker/daemon.json /etc/docker/daemon.json.bak</code> ثم أعد المحاولة الأولى.</td></tr>
+  <tr><td><code>containerd.sock: connect: no such file</code></td><td>الـ containerd لا يعمل</td><td><code>sudo systemctl restart containerd</code> وافحص <code>journalctl -u containerd -n 40</code>.</td></tr>
+  <tr><td><code>iptables</code> أو <code>nf_tables</code> أو <code>failed to create NAT chain</code></td><td>مشكلة في الـ firewall backend</td><td>أرسل الـ output كاملاً قبل أي تعديل.</td></tr>
+  <tr><td><code>start request repeated too quickly</code></td><td>فشل متكرر؛ السبب الحقيقي أعلى في الـ journal</td><td><code>sudo systemctl reset-failed docker</code> ثم اقرأ الأسطر الأولى من الخطأ.</td></tr>
+</table>
+
+<div class="box">
+  <b class="t">تنبيه عند لصق الأوامر</b>
+  إذا لصقت كتلة أوامر دون سطر جديد في آخرها، يلتصق آخر أمر بالأمر التالي (حدث هذا: <code>containerdsudo usermod</code> ← <code>invalid option -- 'G'</code>).
+  الصق كل كتلة على حدة، واضغط <code>Enter</code> بعدها، وانتظر انتهاءها قبل لصق التالية.
+</div>
+
+<h3>6.4 استخدام docker بدون sudo</h3>
+<pre><code>sudo usermod -aG docker $USER
+newgrp docker</code></pre>
+<p>الأمر <code>newgrp</code> يطبّق العضوية في الـ Terminal الحالي فقط؛ النوافذ الجديدة تحتاج <code>log out / log in</code> (أو استمر في نفس النافذة).</p>
+
+<h3>6.5 التحقق</h3>
+<pre><code>docker version
+docker compose version
+git --version
+docker run --rm hello-world</code></pre>
+<p>يجب أن ترى رسالة <code>Hello from Docker!</code>.</p>
+
+<!-- ============================================================ -->
+<h2 id="code"><span class="n">7</span>إعداد منفصل للمشروع ونقل الكود (project isolation)</h2>
+<p>الحاسب قد يستضيف <b>أكثر من مشروع</b>، لذلك نعزل هذا المشروع في كل طبقة: المجلد، ومفتاح الـ deploy، وإعداد الـ <code>SSH</code>، واسم مشروع <code>docker compose</code>، والمنفذ، والنسخ الاحتياطية.
+القاعدة: <b>كل شيء يخص المشروع يحمل اسمه <code>gowa</code></b>، فلا يختلط بغيره ويُحذف أو يُنقل كوحدة واحدة.</p>
+
+<h3>7.1 الهيكل المستهدف (target layout)</h3>
+<p><b>ملفات المشروع</b> — كلها تحت جذر واحد:</p>
+<pre><code>/opt/gowa/                     # project root (owner: yasser)
+├── app/                       # git clone — the code
+│   ├── .env                   # COMPOSE_PROJECT_NAME=gowa  (git-ignored)
+│   ├── src/.env               # app settings + secrets     (git-ignored)
+│   ├── storages/              # WhatsApp DBs  (docker volume)
+│   └── statics/               # media + QR    (docker volume)
+├── backups/                   # tar.gz backups
+├── logs/                      # boot.log
+└── PROJECT.md                 # project card: paths, port, key</code></pre>
+
+<p><b>مفاتيح الـ SSH</b> — مجلد ومفتاح وملف إعداد لكل مشروع:</p>
+<pre><code>~/.ssh/
+├── config                     # one line: Include config.d/*.conf
+├── config.d/
+│   └── gowa.conf              # Host github-gowa -> this key only
+└── deploy_keys/
+    └── gowa/
+        ├── id_ed25519         # private key (600) — never leaves the machine
+        └── id_ed25519.pub     # public key — added to GitHub</code></pre>
+
+<table>
+  <tr><th>طبقة العزل</th><th>القيمة لهذا المشروع</th><th>لماذا</th></tr>
+  <tr><td>المجلد</td><td><code>/opt/gowa</code></td><td>الكود والبيانات والنسخ والـ logs في مكان واحد</td></tr>
+  <tr><td>مفتاح الـ deploy</td><td><code>~/.ssh/deploy_keys/gowa/</code></td><td>مفتاح مستقل لكل repo؛ GitHub لا يسمح بنفس الـ deploy key على repo آخر أصلاً</td></tr>
+  <tr><td>الـ SSH host alias</td><td><code>github-gowa</code></td><td>كل repo يستخدم مفتاحه هو فقط (<code>IdentitiesOnly yes</code>)</td></tr>
+  <tr><td>اسم مشروع compose</td><td><code>COMPOSE_PROJECT_NAME=gowa</code></td><td>بدونه يُشتق الاسم من اسم المجلد <code>app</code>، فيتصادم مع أي مشروع آخر مجلده <code>app</code></td></tr>
+  <tr><td>الـ containers والشبكة</td><td><code>gowa-whatsapp_go-1</code> و <code>gowa_default</code></td><td>نتيجة تلقائية للاسم أعلاه</td></tr>
+  <tr><td>المنفذ</td><td><code>3020</code></td><td>يجب ألا يستخدمه مشروع آخر</td></tr>
+</table>
+
+<div class="box">
+  <b class="t">قاعدة التسمية لأي مشروع قادم على نفس الحاسب</b>
+  <code>/opt/&lt;name&gt;/app</code> · <code>~/.ssh/deploy_keys/&lt;name&gt;/</code> · <code>~/.ssh/config.d/&lt;name&gt;.conf</code> ·
+  <code>Host github-&lt;name&gt;</code> · <code>COMPOSE_PROJECT_NAME=&lt;name&gt;</code> · منفذ فريد.
+</div>
+
+<h3>7.2 إنشاء مجلدات المشروع</h3>
+<pre><code>sudo mkdir -p /opt/gowa/backups /opt/gowa/logs
+sudo chown -R $USER:$USER /opt/gowa
+chmod 750 /opt/gowa
+ls -la /opt/gowa</code></pre>
+
+<h3>7.3 تجهيز بنية الـ SSH المنظمة</h3>
+<p>نجعل <code>~/.ssh/config</code> الرئيسي يحتوي سطراً واحداً يضمّ ملفات المشاريع، ثم يكون لكل مشروع ملفه الخاص:</p>
+<pre><code>mkdir -p ~/.ssh/config.d ~/.ssh/deploy_keys/gowa
+chmod 700 ~/.ssh ~/.ssh/config.d ~/.ssh/deploy_keys ~/.ssh/deploy_keys/gowa
+touch ~/.ssh/config
+if ! grep -qxF 'Include config.d/*.conf' ~/.ssh/config; then
+  printf 'Include config.d/*.conf\n\n' | cat - ~/.ssh/config > ~/.ssh/config.tmp && mv ~/.ssh/config.tmp ~/.ssh/config
+fi
+chmod 600 ~/.ssh/config
+head -3 ~/.ssh/config</code></pre>
+<p>سطر <code>Include</code> يجب أن يكون <b>في أول الملف</b> (قبل أي <code>Host</code>)، والأمر أعلاه يضعه هناك دون المساس بأي إعداد موجود.</p>
+
+<h3>7.4 توليد مفتاح الـ deploy الخاص بالمشروع</h3>
+<pre><code>ssh-keygen -t ed25519 -C "deploy:gowa@$(hostname)" -f ~/.ssh/deploy_keys/gowa/id_ed25519 -N ""
+chmod 600 ~/.ssh/deploy_keys/gowa/id_ed25519
+chmod 644 ~/.ssh/deploy_keys/gowa/id_ed25519.pub
+cat ~/.ssh/deploy_keys/gowa/id_ed25519.pub</code></pre>
+<p>انسخ السطر الناتج كاملاً (يبدأ بـ <code>ssh-ed25519</code> وينتهي بـ <code>deploy:gowa@yasser-GTi</code>). هذا <b>public key</b> وآمن مشاركته.
+الملف <code>id_ed25519</code> (بدون <code>.pub</code>) لا يخرج من الحاسب أبداً.</p>
+<p>المفتاح بدون <code>passphrase</code> (<code>-N ""</code>) عن قصد، كي يعمل <code>git pull</code> بدون تدخل بشري. الحماية هنا أنه <b>read-only</b> على repo واحد ويُلغى من GitHub بضغطة.</p>
+
+<h3>7.5 إضافة المفتاح على GitHub</h3>
+<p>يقوم بها صاحب الـ repo (يزن) أو من عنده <code>admin</code>:</p>
+<ol>
+  <li>الـ repo ← <code>Settings</code> ← <code>Deploy keys</code> ← <code>Add deploy key</code>.</li>
+  <li>Title واضح يدل على المكان: <code>gowa @ yasser-GTi (local server)</code>.</li>
+  <li>الصق المفتاح في <code>Key</code>، و<b>لا تفعّل</b> <code>Allow write access</code>.</li>
+  <li><code>Add key</code>.</li>
+</ol>
+
+<h3>7.6 ملف SSH خاص بالمشروع</h3>
+<pre><code>cat > ~/.ssh/config.d/gowa.conf <<'EOF'
+# Project: gowa (go-whatsapp-web-multidevice) — read-only deploy key
+Host github-gowa
+  HostName github.com
+  User git
+  IdentityFile ~/.ssh/deploy_keys/gowa/id_ed25519
+  IdentitiesOnly yes
+EOF
+chmod 600 ~/.ssh/config.d/gowa.conf
+
+ssh -T git@github-gowa</code></pre>
+<p>أول مرة يسأل عن <code>fingerprint</code> لـ github.com: اكتب <code>yes</code>. النتيجة المتوقعة:
+<code>Hi yazan-alaa-ali-dev/go-whatsapp-web-multidevice! You've successfully authenticated, but GitHub does not provide shell access.</code>
+ظهور اسم الـ <b>repo</b> (وليس اسم مستخدم) يؤكد أن الـ deploy key هو المستخدَم.</p>
+
+<h3>7.7 الـ clone إلى مجلد المشروع</h3>
+<pre><code>git clone git@github-gowa:yazan-alaa-ali-dev/go-whatsapp-web-multidevice.git /opt/gowa/app
+cd /opt/gowa/app
+git checkout main
+git remote -v
+git log -1 --oneline</code></pre>
+<p>الـ <code>remote</code> يجب أن يظهر بالشكل <code>git@github-gowa:...</code>؛ لذلك كل <code>git pull</code> لاحقاً يستخدم مفتاح هذا المشروع تلقائياً.</p>
+
+<h3>7.8 تثبيت اسم مشروع docker compose</h3>
+<pre><code>echo "COMPOSE_PROJECT_NAME=gowa" > /opt/gowa/app/.env
+cat /opt/gowa/app/.env
+git -C /opt/gowa/app status --short</code></pre>
+<p>الملف <code>app/.env</code> (في جذر الـ repo) يقرأه <code>docker compose</code> تلقائياً، وهو مختلف عن <code>src/.env</code> الخاص بالتطبيق.
+الملف مُستثنى في <code>.gitignore</code>، فيجب أن يكون ناتج <code>git status</code> فارغاً، ولا يمنع <code>git pull</code>.</p>
+
+<h3>7.9 التأكد أن المنفذ غير مستخدم من مشروع آخر</h3>
+<pre><code>sudo ss -ltnp | grep -w 3020 || echo "port 3020 is free"
+docker ps --format 'table {{.Names}}\t{{.Ports}}'</code></pre>
+<p>إن كان <code>3020</code> مستخدماً، توقف وأخبرني؛ تغييره يمس <code>docker-compose.yml</code> المحمي.</p>
+
+<h3>7.10 بطاقة تعريف المشروع</h3>
+<p>ملف صغير يشرح لأي شخص يدخل الحاسب لاحقاً (أو لك بعد أشهر) ما هذا المشروع وأين أجزاؤه:</p>
+<pre><code>cat > /opt/gowa/PROJECT.md <<'EOF'
+# gowa — WhatsApp API (go-whatsapp-web-multidevice)
+code        : /opt/gowa/app            (branch: main)
+compose     : project "gowa", service "whatsapp_go"
+port        : 3020 (host) -> 3000 (container)
+app config  : /opt/gowa/app/src/.env   (secrets — chmod 600)
+data        : /opt/gowa/app/storages , /opt/gowa/app/statics
+backups     : /opt/gowa/backups
+logs        : /opt/gowa/logs/boot.log
+deploy key  : ~/.ssh/deploy_keys/gowa  (GitHub: read-only)
+ssh config  : ~/.ssh/config.d/gowa.conf  (Host github-gowa)
+EOF
+cat /opt/gowa/PROJECT.md</code></pre>
+
+<div class="box warn">
+  <b class="t">إن كنت ولّدت مفتاحاً بالطريقة القديمة من نسخة سابقة لهذا الدليل</b>
+  احذفه كي لا يبقى مفتاح يتيم: <code>rm -i ~/.ssh/gowa_deploy ~/.ssh/gowa_deploy.pub</code>،
+  ثم افتح <code>nano ~/.ssh/config</code> واحذف كتلة <code>Host github-gowa</code> القديمة منه (بقي فيه سطر <code>Include</code> فقط).
+  وإن كان قد أُضيف على GitHub، احذفه من <code>Deploy keys</code> أيضاً.
+</div>
+
+<div class="box">
+  <b class="t">لماذا لا ننشئ Linux user مستقلاً للمشروع؟</b>
+  ممكن، لكن أي مستخدم في مجموعة <code>docker</code> يملك صلاحيات تعادل <code>root</code> عملياً، فلا يضيف عزلاً أمنياً حقيقياً هنا،
+  ويعقّد العمل عبر RustDesk (جلسة <code>yasser</code>). العزل بالمجلد والمفتاح واسم المشروع كافٍ لتنظيم عدة مشاريع.
+</div>
+
+<h3>بدائل إن تعذّر الـ Deploy key</h3>
+<p><b>B. Personal Access Token:</b> الـ <code>fine-grained token</code> يصل فقط لـ repos يملكها صاحب الـ token، والـ repo على حساب <code>yazan-alaa-ali-dev</code>،
+لذلك الأفضل أن يُنشئه يزن من حسابه (<code>Contents: Read-only</code>، مع <code>expiration</code>). لا تضعه داخل الـ URL ولا تستخدم <code>credential.helper store</code>.</p>
+<pre><code>git clone https://github.com/yazan-alaa-ali-dev/go-whatsapp-web-multidevice.git /opt/gowa/app
+<span class="c"># Username: حساب صاحب الـ token — Password: الصق الـ token</span></code></pre>
+<p><b>C. zip عبر File Transfer في RustDesk</b> (بدون <code>git pull</code> للتحديث):</p>
+<pre><code><span class="c"># على حاسبك (Windows، داخل مجلد المشروع)</span>
+git archive --format=zip -o gowa-main.zip main</code></pre>
+<pre><code><span class="c"># على حاسب المدير بعد نقل الملف إلى ~/Downloads</span>
+sudo apt-get install -y unzip
+unzip ~/Downloads/gowa-main.zip -d /opt/gowa/app</code></pre>
+<p>في الحالتين B و C نفّذ بعدها الخطوتين 7.8 و 7.9 كما هما.</p>
+
+<!-- ============================================================ -->
+<h2 id="env"><span class="n">8</span>إعداد ملف .env (نسخ الـ .env الحالي)</h2>
+<p>بدل البدء من <code>.env.example</code>، ننسخ الـ <code>.env</code> الذي يعمل به المشروع حالياً على حاسبك، ثم نعدّل <b>فقط</b> المفاتيح المرتبطة بالسيرفر الجديد.</p>
+
+<div class="box warn">
+  <b class="t">الملف يحتوي credentials حقيقية</b>
+  فيه رابط قاعدة البيانات بكلمة سرها، ومفاتيح <code>OpenAI</code> و <code>Meta</code> و <code>JWT</code>. انقله فقط عبر RustDesk (clipboard أو File Transfer)،
+  ولا ترسله في أي chat أو email، واجعل صلاحياته <code>600</code> على السيرفر.
+</div>
+
+<h3>8.1 تفريغ src/.env ولصق المحتوى</h3>
+<pre><code>cd /opt/gowa/app
+: > src/.env
+chmod 600 src/.env
+nano src/.env</code></pre>
+<ul>
+  <li><code>: &gt; src/.env</code> يُفرغ الملف بالكامل (أو ينشئه فارغاً إن لم يكن موجوداً).</li>
+  <li>في <code>nano</code>: الصق بـ <code>Ctrl+Shift+V</code>، احفظ بـ <code>Ctrl+O</code> ثم <code>Enter</code>، واخرج بـ <code>Ctrl+X</code>.</li>
+</ul>
+<p><b>بديل للملفات الطويلة:</b> انسخ الملف على حاسبك باسم <code>env.txt</code> (الملفات التي تبدأ بنقطة قد تختفي في File Transfer)، انقله إلى <code>~/Downloads</code>، ثم:</p>
+<pre><code>install -m 600 ~/Downloads/env.txt /opt/gowa/app/src/.env
+shred -u ~/Downloads/env.txt</code></pre>
+
+<h3>8.2 إصلاح نهايات الأسطر القادمة من Windows</h3>
+<p>الملف المنسوخ من Windows قد يحمل <code>CRLF</code>؛ فيلتصق محرف <code>\r</code> بآخر كل قيمة، وتفشل كلمات السر والروابط بشكل غامض:</p>
+<pre><code>cd /opt/gowa/app
+sed -i 's/\r$//' src/.env
+grep -c $'\r' src/.env</code></pre>
+<p>النتيجة المطلوبة: <code>0</code>.</p>
+
+<h3>8.3 القرار الأهم قبل التعديل: قاعدة البيانات</h3>
+<div class="box bad">
+  <b class="t">الـ .env الحالي يشير إلى قاعدة بيانات PostgreSQL مشتركة (Supabase)</b>
+  المفتاحان <code>DB_URI</code> و <code>CHAT_STORAGE_URI</code> يشيران إلى نفس قاعدة البيانات التي يستخدمها السيرفر الحالي.
+  إذا اشتغل السيرفر الجديد بنفس القاعدة <b>والقديم ما زال يعمل</b>، فالاثنان سيحمّلان نفس جلسات WhatsApp (devices):
+  WhatsApp يقطع أحدهما (<code>stream replaced</code>) وقد يسجّل خروج الرقم، وتتكرر الـ webhooks وردود الـ agent ورسائل الـ OTP.
+</div>
+<p>اسأل المدير أي الحالتين هي المقصودة:</p>
+<table>
+  <tr><th>الحالة</th><th>المعنى</th><th>قاعدة البيانات</th></tr>
+  <tr><td><b>A. سيرفر جديد منفصل</b></td><td>نسخة مستقلة (أرقام جديدة / تجربة / عميل آخر)</td><td>قاعدة محلية جديدة <code>SQLite</code> داخل <code>storages/</code></td></tr>
+  <tr><td><b>B. نقل السيرفر (migration)</b></td><td>هذا الحاسب سيحلّ محل السيرفر الحالي</td><td>نفس القاعدة، بشرط <b>إيقاف القديم أولاً</b> وعدم تشغيل الاثنين معاً أبداً</td></tr>
+</table>
+
+<h3>8.4 القيم الجديدة للمتغيرات (جاهزة للنسخ)</h3>
+<div class="box bad">
+  <b class="t">هذا القسم يحتوي قيماً سرية حقيقية</b>
+  الملف مُستثنى من git محلياً عبر <code>.git/info/exclude</code> كي لا يُرفع بالخطأ. لا ترسله لأحد، واحفظ القيم في <code>password manager</code> ثم احذفها من هنا بعد أن يعمل السيرفر.
+</div>
+
+<p>القاعدة الجديدة على مشروع Supabase مرجعه (<code>project ref</code>) <code>dvcgooorjbwkemrjipdc</code>، وهي <b>منفصلة</b> عن قاعدة السيرفر الحالي (الحالة A، لكن بـ PostgreSQL).</p>
+
+<h4>رابط قاعدة البيانات: لماذا لا نستخدم الرابط الذي نسخته من Supabase كما هو؟</h4>
+<p>الرابط الذي أعطاك إياه Supabase هو <b>Direct connection</b>:
+<code>postgresql://postgres:[YOUR-DATABASE-PASSWORD]@db.dvcgooorjbwkemrjipdc.supabase.co:5432/postgres</code>. فيه ثلاث مشاكل لهذا المشروع:</p>
+<table>
+  <tr><th>المشكلة</th><th>السبب</th><th>الصحيح</th></tr>
+  <tr><td>الـ scheme <code>postgresql://</code></td><td><code>DB_URI</code> يرفضه ويطبع كلمة السر في الـ logs</td><td><code>postgres://</code></td></tr>
+  <tr><td>الـ host <code>db.&lt;ref&gt;.supabase.co</code></td><td>عنوان <code>IPv6-only</code>؛ و containers الـ Docker بلا IPv6 افتراضياً، فلن يتصل حتى لو كان للحاسب IPv6</td><td>الـ <b>Session pooler</b> (IPv4): <code>aws-X-&lt;region&gt;.pooler.supabase.com</code></td></tr>
+  <tr><td>اسم المستخدم <code>postgres</code></td><td>الـ pooler يحتاج اسم المشروع مع المستخدم</td><td><code>postgres.dvcgooorjbwkemrjipdc</code></td></tr>
+</table>
+<p>ونضيف <code>?sslmode=require</code> كما في الإعداد الحالي، ونبقى على المنفذ <code>5432</code> (session pooler) وليس <code>6543</code>.</p>
+
+<h4>كيف تجلب الـ POOLER_HOST وترسله لي</h4>
+<ol>
+  <li>افتح المشروع في Supabase واضغط زر <b>Connect</b> أعلى الصفحة.</li>
+  <li>تبويب <b>Connection String</b> ← من قائمة <b>Method</b> اختر <b>Session pooler</b>.</li>
+  <li>انسخ الرابط الظاهر كاملاً وأرسله لي؛ شكله:
+    <code>postgresql://postgres.dvcgooorjbwkemrjipdc:[YOUR-PASSWORD]@aws-0-eu-central-1.pooler.supabase.com:5432/postgres</code>
+    — هو <b>لا يحتوي</b> كلمة السر، فإرساله آمن.</li>
+  <li>الجزء الذي يهمنا هو ما بين <code>@</code> و <code>:5432</code>، مثلاً <code>aws-0-eu-central-1.pooler.supabase.com</code> (قد يبدأ بـ <code>aws-1-</code> في المشاريع الحديثة، لذلك لا نخمّنه).</li>
+</ol>
+
+<h4>الكتلة الكاملة للمتغيرات الجديدة</h4>
+<p>الـ Session pooler للمشروع: <code>aws-1-ap-northeast-1.pooler.supabase.com</code> (منطقة <code>ap-northeast-1</code> / Tokyo). <b>الكتلة جاهزة للصق كما هي:</b></p>
+<pre><code><span class="c"># ===== Database — NEW Supabase project dvcgooorjbwkemrjipdc (session pooler :5432) =====</span>
+DB_URI=postgres://postgres.dvcgooorjbwkemrjipdc:YckngVAOv2puOa5E@aws-1-ap-northeast-1.pooler.supabase.com:5432/postgres?sslmode=require
+DB_KEYS_URI=
+CHAT_STORAGE_URI=postgres://postgres.dvcgooorjbwkemrjipdc:YckngVAOv2puOa5E@aws-1-ap-northeast-1.pooler.supabase.com:5432/postgres?sslmode=require
+
+<span class="c"># ===== Auth — generated with openssl rand -base64 48 =====</span>
+AUTH_JWT_SECRET=944Dl2VMvxyrzyrOAu1sJFqbaVP6l0qoToz+kJ9b21CundddOeoByroyZm4Bhu0R
+SERVICE_API_KEY_PEPPER=G44j8tR0M7zHcuDFiXdiezVF9NFuBrEvWf9Z41MhO4t9kj9mMTXnghjCInqJzZGE
+
+<span class="c"># ===== First boot only — comment out after the first login =====</span>
+AUTH_BOOTSTRAP_ADMIN=admin:8CxUwKGhxmezjqvsvkhsn7SF
+
+<span class="c"># ===== Do not advertise the production URL on /api-docs =====</span>
+APP_API_DOCS_SERVERS=</code></pre>
+
+<h4>جدول المتغيرات: الاسم، القيمة الجديدة، والسبب</h4>
+<table>
+  <tr><th>المتغير</th><th>القيمة الجديدة</th><th>السبب</th></tr>
+  <tr><td><code>DB_URI</code></td><td><code>postgres://postgres.dvcgooorjbwkemrjipdc:YckngVAOv2puOa5E@aws-1-ap-northeast-1.pooler.supabase.com:5432/postgres?sslmode=require</code></td><td>قاعدة جلسات WhatsApp (<code>whatsmeow</code>) على المشروع الجديد</td></tr>
+  <tr><td><code>DB_KEYS_URI</code></td><td>فارغ</td><td>يتبع <code>DB_URI</code> (connection pool واحد)، كما في الإعداد الحالي</td></tr>
+  <tr><td><code>CHAT_STORAGE_URI</code></td><td>نفس قيمة <code>DB_URI</code></td><td>قاعدة المحادثات والرسائل على نفس المشروع، كما في الإعداد الحالي</td></tr>
+  <tr><td><code>AUTH_JWT_SECRET</code></td><td><code>944Dl2VMvxyrzyrOAu1sJFqbaVP6l0qoToz+kJ9b21CundddOeoByroyZm4Bhu0R</code></td><td>جديد (64 حرفاً) كي لا تُقبل tokens السيرفر القديم هنا</td></tr>
+  <tr><td><code>SERVICE_API_KEY_PEPPER</code></td><td><code>G44j8tR0M7zHcuDFiXdiezVF9NFuBrEvWf9Z41MhO4t9kj9mMTXnghjCInqJzZGE</code></td><td>جديد؛ القاعدة فارغة فلا توجد service keys تتأثر</td></tr>
+  <tr><td><code>AUTH_BOOTSTRAP_ADMIN</code></td><td><code>admin:8CxUwKGhxmezjqvsvkhsn7SF</code></td><td>أول مستخدم (يأخذ <code>super_admin</code> تلقائياً)؛ يُعلَّق بعد أول دخول</td></tr>
+  <tr><td><code>AUTH_SUPER_ADMIN</code></td><td>مُعلَّق (<code>#</code>)</td><td>أداة استرجاع فقط؛ لا حاجة لها مع قاعدة جديدة</td></tr>
+  <tr><td><code>APP_API_DOCS_SERVERS</code></td><td>فارغ</td><td>كان يعرض عنوان الـ Production في صفحة الـ docs العامة</td></tr>
+  <tr><td><code>APP_PORT</code></td><td>لا يُضاف</td><td>التطبيق على 3000 داخل الـ container ← 3020 على الحاسب (8.6)</td></tr>
+</table>
+
+<div class="box">
+  <b class="t">تبقى كما هي في الـ .env المنسوخ (لا تغيّرها)</b>
+  <code>AGENT_CALLBACK_KEY</code> و <code>AGENT_WEBHOOK_KEY</code> و <code>META_WEBHOOK_VERIFY_TOKEN</code> و <code>META_APP_SECRET</code> و <code>META_APP_ID</code>
+  ومفاتيح <code>OPENAI / HAMSA / ELEVENLABS</code> وكل إعدادات <code>AGENT_*</code> و <code>OTP_*</code> و <code>AUTH_*_TTL</code>: مشتركة مع أنظمة خارجية أو ليست أسراراً خاصة بالسيرفر.
+  تأكد فقط مع الفريق أن <code>AGENT_DEBUG_TOGGLE_URL</code> (بيئة <code>develop</code>) هو المقصود لهذا السيرفر.
+</div>
+
+<h4>تطبيق القيم على السيرفر</h4>
+<p><b>أ)</b> نسخة احتياطية، ثم تعطيل الأسطر القديمة بعلامة <code>#OLD#</code>:</p>
+<pre><code>cd /opt/gowa/app
+cp src/.env src/.env.bak
+sed -i -E 's/^(DB_URI|DB_KEYS_URI|CHAT_STORAGE_URI|AUTH_JWT_SECRET|SERVICE_API_KEY_PEPPER|AUTH_SUPER_ADMIN|AUTH_BOOTSTRAP_ADMIN|APP_API_DOCS_SERVERS)=/#OLD# \1=/' src/.env
+grep -c '^#OLD#' src/.env</code></pre>
+<p><b>ب)</b> <code>nano src/.env</code> ← <code>Ctrl+End</code> للنزول لآخر الملف ← الصق الكتلة أعلاه ← احفظ.</p>
+<p><b>ج)</b> التحقق:</p>
+<pre><code>cd /opt/gowa/app
+sed -i 's/\r$//' src/.env
+grep -cE '^(DB_URI|CHAT_STORAGE_URI|AUTH_JWT_SECRET|SERVICE_API_KEY_PEPPER|AUTH_BOOTSTRAP_ADMIN)=' src/.env
+grep -E '^(DB_URI|CHAT_STORAGE_URI)=' src/.env | sed -E 's#(://[^:]+:)[^@]+@#\1****@#'
+grep -c 'aws-1-ap-northeast-1.pooler.supabase.com:5432' src/.env
+chmod 600 src/.env</code></pre>
+<p>المتوقع: <code>5</code>، ثم سطران بالشكل <code>postgres://postgres.dvcgooorjbwkemrjipdc:****@aws-1-ap-northeast-1.pooler.supabase.com:5432/postgres?sslmode=require</code>، ثم الرقم <code>2</code>.</p>
+<p><b>د)</b> اختبار الوصول للـ pooler من السيرفر قبل التشغيل:</p>
+<pre><code>getent ahostsv4 aws-1-ap-northeast-1.pooler.supabase.com | head -2
+timeout 5 bash -c '&lt;/dev/tcp/aws-1-ap-northeast-1.pooler.supabase.com/5432' && echo "pooler reachable on 5432"</code></pre>
+<p><b>هـ)</b> بعد أن يعمل السيرفر: <code>shred -u /opt/gowa/app/src/.env.bak</code> (يحتوي كلمة سر قاعدة الـ Production القديمة).</p>
+
+<h3>8.5 توليد القيم الجديدة والتحقق</h3>
+<pre><code><span class="c"># قيمة جديدة لكل من AUTH_JWT_SECRET و SERVICE_API_KEY_PEPPER (الحالة A)</span>
+openssl rand -base64 48
+openssl rand -base64 48</code></pre>
+<p>بعد الحفظ، تحقق دون إظهار الأسرار على الشاشة:</p>
+<pre><code>cd /opt/gowa/app
+
+<span class="c"># أسماء المفاتيح فقط</span>
+grep -oE '^[A-Z0-9_]+=' src/.env | sort
+
+<span class="c"># رابطا قاعدة البيانات مع إخفاء كلمة السر</span>
+grep -E '^(DB_URI|CHAT_STORAGE_URI)=' src/.env | sed -E 's#(://[^:]+:)[^@]+@#\1****@#'
+
+<span class="c"># يجب ألا يظهر APP_PORT ولا AUTH_SUPER_ADMIN غير مُعلَّق</span>
+grep -E '^(APP_PORT|AUTH_SUPER_ADMIN|AUTH_BOOTSTRAP_ADMIN)=' src/.env | cut -d= -f1
+
+ls -l src/.env</code></pre>
+<p>الصلاحيات المطلوبة: <code>-rw-------</code>.</p>
+
+<h3>8.6 كيف يعمل الـ port؟ وماذا يحدث عند نسخ الـ .env؟</h3>
+<p>هناك <b>منفذان مختلفان</b>، ولكل منهما مكان تعريف مختلف:</p>
+<div class="flow">
+  <span>المتصفح / العميل</span><i>←</i>
+  <span>host port <b>3020</b></span><i>←</i>
+  <span>Docker port mapping</span><i>←</i>
+  <span>container port <b>3000</b></span><i>←</i>
+  <span>التطبيق (APP_PORT)</span>
+</div>
+<table>
+  <tr><th>المنفذ</th><th>أين يُعرَّف</th><th>القيمة</th><th>من يراه</th></tr>
+  <tr><td><b>Container port</b></td><td><code>APP_PORT</code> في <code>src/.env</code> (الافتراضي في الكود <code>3000</code>)</td><td><code>3000</code></td><td>داخل الـ container فقط</td></tr>
+  <tr><td><b>Host port</b></td><td><code>docker-compose.yml</code> ← <code>ports: "3020:3000"</code></td><td><code>3020</code></td><td>الحاسب والشبكة</td></tr>
+</table>
+<ul>
+  <li><b>الـ image نفسها لا تحمل port ثابتاً</b>؛ الـ port mapping يحدث عند تشغيل الـ container عبر <code>docker compose</code>.</li>
+  <li>ملفك لا يحتوي <code>APP_PORT</code>، فالتطبيق يستمع على <code>3000</code> داخل الـ container، وهذا يطابق الـ mapping. <b>النتيجة: المشروع يعمل على <code>http://localhost:3020</code></b>، ونسخ الـ .env لا يغيّر ذلك.</li>
+  <li><b>الخطأ الذي يجب تجنّبه:</b> لو وضعت مثلاً <code>APP_PORT=8080</code>، سيستمع التطبيق على 8080 بينما الـ mapping يوجّه إلى 3000، فيظهر الـ container بحالة <code>Up</code> لكن لا يرد أحد.</li>
+  <li>إن احتجت يوماً <b>host port</b> آخر (لأن مشروعاً آخر أخذ 3020)، لا تعدّل <code>docker-compose.yml</code> المحمي؛ هناك طريقة نظيفة بملف <code>override</code> محلي — اسألني عندها.</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="run"><span class="n">9</span>تشغيل المشروع بأوامر خاصة باسمه (gowa)</h2>
+<p>كي لا تختلط أوامر هذا المشروع بغيره، كل أمر يحدد <b>اسم المشروع</b> (<code>-p gowa</code>) و<b>ملفه</b> (<code>-f</code>) صراحة،
+فيعمل من أي مجلد ولا يمكن أن يلمس مشروعاً آخر.</p>
+
+<h3>9.1 اختصار باسم المشروع (alias)</h3>
+<pre><code>cat >> ~/.bashrc <<'EOF'
+
+# gowa project — docker compose shortcut (project name: gowa)
+alias gowa='docker compose -p gowa -f /opt/gowa/app/docker-compose.yml'
+EOF
+source ~/.bashrc
+type gowa</code></pre>
+<p>من الآن: <code>gowa &lt;أمر&gt;</code> = <code>docker compose -p gowa -f /opt/gowa/app/docker-compose.yml &lt;أمر&gt;</code>.
+ولمشروع آخر مستقبلاً: alias بنفس النمط باسمه.</p>
+
+<h3>9.2 فحص الإعداد قبل التشغيل</h3>
+<pre><code><span class="c"># يتحقق من docker-compose.yml و وجود src/.env — بدون تشغيل أي شيء</span>
+gowa config --quiet && echo "compose config OK"
+
+<span class="c"># السطر الأول يجب أن يكون: name: gowa</span>
+gowa config | head -1</code></pre>
+<div class="box warn">
+  <b class="t">في الحالة B (migration) فقط</b>
+  قبل الخطوة التالية: <b>أوقف السيرفر القديم</b> وتأكد أنه متوقف فعلاً، وإلا سيتشارك الاثنان نفس جلسات WhatsApp.
+</div>
+
+<h3>9.3 البناء والتشغيل</h3>
+<pre><code><span class="c"># أول مرة تأخذ 5 إلى 15 دقيقة (بناء الـ image)</span>
+gowa up -d --build
+
+<span class="c"># حالة الـ container (يجب أن تكون Up)</span>
+gowa ps
+
+<span class="c"># متابعة الـ logs (Ctrl+C للخروج دون إيقاف الخدمة)</span>
+gowa logs -f whatsapp_go</code></pre>
+
+<h3>9.4 التحقق</h3>
+<pre><code><span class="c"># يجب: HTTP/1.1 200 OK</span>
+curl -i http://localhost:3020/health
+
+<span class="c"># المشروع ظاهر باسم gowa بين كل مشاريع compose</span>
+docker compose ls
+
+<span class="c"># كل containers هذا المشروع فقط</span>
+docker ps --filter "label=com.docker.compose.project=gowa"</code></pre>
+<p>إن لم يرجع <code>200</code>، راجع <code>gowa logs --tail 100 whatsapp_go</code> وقسم <a href="#trouble">حل المشاكل</a>.</p>
+
+<h3>9.5 مرجع أوامر المشروع</h3>
+<table>
+  <tr><th>الأمر</th><th>الوظيفة</th></tr>
+  <tr><td><code>gowa ps</code></td><td>حالة الـ container</td></tr>
+  <tr><td><code>gowa logs -f whatsapp_go</code></td><td>متابعة الـ logs مباشرة</td></tr>
+  <tr><td><code>gowa logs --tail 100 whatsapp_go</code></td><td>آخر 100 سطر</td></tr>
+  <tr><td><code>gowa up -d</code></td><td>تشغيل، أو <b>تطبيق تغييرات <code>src/.env</code></b></td></tr>
+  <tr><td><code>gowa up -d --build</code></td><td>إعادة البناء بعد تحديث الكود</td></tr>
+  <tr><td><code>gowa restart</code></td><td>إعادة تشغيل (لا يقرأ <code>.env</code> من جديد)</td></tr>
+  <tr><td><code>gowa stop</code> / <code>gowa start</code></td><td>إيقاف مؤقت / استئناف</td></tr>
+  <tr><td><code>gowa down</code></td><td>حذف الـ container والشبكة (البيانات في <code>storages</code> تبقى)</td></tr>
+  <tr><td><code>gowa exec whatsapp_go sh</code></td><td>الدخول إلى shell داخل الـ container</td></tr>
+  <tr><td><code>docker stats $(docker ps -q --filter label=com.docker.compose.project=gowa)</code></td><td>استهلاك الموارد لهذا المشروع فقط</td></tr>
+</table>
+<p>في السكربتات و <code>cron</code> لا تعمل الـ aliases؛ استخدم الصيغة الكاملة:
+<code>/usr/bin/docker compose -p gowa -f /opt/gowa/app/docker-compose.yml up -d</code>.</p>
+
+<div class="box">
+  <b class="t">ملاحظة حول ملكية الملفات</b>
+  الـ <code>entrypoint</code> يغيّر مالك <code>storages</code> و <code>statics</code> إلى <code>uid 20001</code> (مستخدم الـ container)، لذلك قراءتها أو نسخها من الحاسب تحتاج <code>sudo</code>.
+</div>
+
+<!-- ============================================================ -->
+<h2 id="login"><span class="n">10</span>أول دخول وربط رقم WhatsApp</h2>
+<ol>
+  <li>افتح <code>Firefox</code> من الشريط الجانبي على حاسب المدير، وادخل إلى <code>http://localhost:3020</code>.</li>
+  <li>سجّل الدخول باسم المستخدم وكلمة السر من <code>AUTH_BOOTSTRAP_ADMIN</code>.</li>
+  <li>من الـ dashboard أضف <code>device</code> جديداً واطلب <b>QR code</b>.</li>
+  <li>على الهاتف: <code>WhatsApp → Settings → Linked devices → Link a device</code> وامسح الـ QR من الشاشة.</li>
+  <li>توثيق الـ API على <code>http://localhost:3020/api-docs</code> لتجربة إرسال رسالة اختبار.</li>
+</ol>
+
+<h3>بعد نجاح الدخول: عطّل الـ bootstrap admin</h3>
+<p>أنشئ المستخدمين الحقيقيين عبر الـ API، ثم أعد علامة <code>#</code> قبل <code>AUTH_BOOTSTRAP_ADMIN</code> وطبّق التغيير:</p>
+<pre><code>cd /opt/gowa/app
+sed -i 's/^AUTH_BOOTSTRAP_ADMIN=/#AUTH_BOOTSTRAP_ADMIN=/' src/.env
+
+<span class="c"># مهم: restart لا يعيد قراءة .env — استخدم up -d لإعادة إنشاء الـ container</span>
+gowa up -d</code></pre>
+
+<!-- ============================================================ -->
+<h2 id="alive"><span class="n">11</span>إبقاء الخدمة شغّالة دائماً</h2>
+
+<h3>11.1 منع النوم (suspend)</h3>
+<p>Ubuntu Desktop يدخل في <code>automatic suspend</code> افتراضياً بعد فترة خمول، وهذا يقطع اتصال WhatsApp والـ webhooks:</p>
+<pre><code><span class="c"># إلغاء الـ suspend التلقائي في GNOME (للمستخدم الحالي)</span>
+gsettings set org.gnome.settings-daemon.plugins.power sleep-inactive-ac-type 'nothing'
+
+<span class="c"># منع أي suspend أو hibernate على مستوى النظام كله</span>
+sudo systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target</code></pre>
+<p>إطفاء الشاشة أو قفلها (<code>screen lock</code>) لا يؤثر على الخدمة.
+للتراجع لاحقاً: <code>sudo systemctl unmask sleep.target suspend.target hibernate.target hybrid-sleep.target</code>.</p>
+
+<h3>11.2 العودة التلقائية بعد الـ reboot</h3>
+<p>خدمة <code>docker</code> تبدأ مع الإقلاع (فعّلناها في 6.3). لكن الـ restart policy في المشروع هي <code>on-failure</code>،
+وهي لا تضمن إعادة تشغيل الـ container بعد إقلاع الحاسب. الحل <b>بدون تعديل ملفات الـ repo</b> هو <code>cron @reboot</code>:</p>
+<pre><code><span class="c"># يفتح crontab الخاص بك (اختر nano إن سألك)</span>
+crontab -e</code></pre>
+<p>أضف هذا السطر في آخر الملف واحفظ:</p>
+<pre><code>@reboot sleep 30 && /usr/bin/docker compose -p gowa -f /opt/gowa/app/docker-compose.yml up -d >> /opt/gowa/logs/boot.log 2>&1</code></pre>
+<pre><code><span class="c"># تأكد أن السطر محفوظ</span>
+crontab -l</code></pre>
+<div class="box">
+  <b class="t">لماذا لا نغيّر docker-compose.yml؟</b>
+  تغيير الـ restart policy إلى <code>unless-stopped</code> أبسط، لكن <code>docker-compose.yml</code> من <b>deployment runtime files</b> المحمية في سياسة الـ repo،
+  ويحتاج <code>ticket</code> مستقلاً. الـ <code>cron</code> يحقق نفس النتيجة دون لمس الـ repo.
+</div>
+
+<h3>11.3 التحديثات التلقائية</h3>
+<pre><code><span class="c"># هل يعيد النظام التشغيل تلقائياً بعد التحديثات؟ (الافتراضي false)</span>
+grep -i 'Automatic-Reboot' /etc/apt/apt.conf.d/50unattended-upgrades</code></pre>
+<p>إن كانت <code>"true"</code> فاعلم أن الحاسب قد يعيد التشغيل وحده؛ الـ <code>cron</code> أعلاه سيعيد الخدمة.</p>
+
+<!-- ============================================================ -->
+<h2 id="access"><span class="n">12</span>الوصول من خارج الحاسب</h2>
+<table>
+  <tr><th>من أين؟</th><th>العنوان</th><th>ماذا تحتاج</th></tr>
+  <tr><td>نفس الحاسب</td><td><code>http://localhost:3020</code></td><td>لا شيء إضافي</td></tr>
+  <tr><td>الشبكة المحلية (LAN)</td><td><code>http://&lt;IP-الحاسب&gt;:3020</code></td><td>يعمل مباشرة غالباً + عنوان IP ثابت</td></tr>
+  <tr><td>الإنترنت</td><td><code>https://wa.example.com</code></td><td><code>Cloudflare Tunnel</code> (مفضَّل) — لا تفتح منافذ في الـ router</td></tr>
+</table>
+
+<h3>12.1 الشبكة المحلية</h3>
+<pre><code><span class="c"># عنوان IP الحاسب على الشبكة</span>
+hostname -I
+
+<span class="c"># حالة الجدار الناري</span>
+sudo ufw status</code></pre>
+<div class="box warn">
+  <b class="t">تنبيه: Docker يتجاوز ufw</b>
+  المنافذ المنشورة عبر Docker (<code>3020</code> هنا) تكون مفتوحة على كل الشبكة <b>حتى لو كان <code>ufw</code> مفعّلاً</b>،
+  لأن Docker يكتب قواعد <code>iptables</code> خاصة به. أي جهاز على نفس الشبكة يستطيع الوصول للمنفذ؛ الحماية هنا هي الـ <code>JWT</code> وكلمات السر القوية.
+</div>
+<p>اطلب من المدير حجز <b>IP ثابت</b> للحاسب من إعدادات الـ <code>router</code> (DHCP reservation)، وإلا قد يتغير العنوان.</p>
+
+<h3>12.2 من الإنترنت</h3>
+<p>للوصول العام الآمن مع <code>HTTPS</code> وبدون <code>port forwarding</code> راجع الدليل الموجود في الـ repo:
+<code>gowa-setup-cloudflare-tunnel-ar.html</code>. على Ubuntu يُثبَّت <code>cloudflared</code> كـ <code>systemd service</code> فيعمل مع الإقلاع.</p>
+<div class="box bad">
+  <b class="t">لا تفتح المنفذ 3020 مباشرة على الإنترنت</b>
+  الـ <code>port forwarding</code> يعرض الخدمة بدون <code>TLS</code>، فتصبح الـ JWT وكلمات السر مكشوفة على الشبكة.
+</div>
+<p>الـ <code>webhooks</code> الصادرة من السيرفر إلى الـ backend تعمل بدون أي إعداد، طالما الحاسب متصل بالإنترنت.</p>
+
+<!-- ============================================================ -->
+<h2 id="ops"><span class="n">13</span>التحديث والنسخ الاحتياطي</h2>
+
+<h3>13.1 تحديث المشروع لآخر نسخة</h3>
+<pre><code>cd /opt/gowa/app
+git pull origin main
+gowa up -d --build
+gowa logs --tail 50 whatsapp_go
+
+<span class="c"># تنظيف الـ images القديمة لتوفير المساحة (اختياري)</span>
+docker image prune -f</code></pre>
+
+<h3>13.2 النسخ الاحتياطي (backup)</h3>
+<p>أهم شيء هو مجلد <code>storages</code>: فيه جلسة WhatsApp؛ إن ضاع ستحتاج <code>QR scan</code> من جديد وتفقد سجل المحادثات.</p>
+<pre><code>cd /opt/gowa/app
+gowa stop
+sudo tar czf /opt/gowa/backups/gowa-$(date +%F-%H%M).tar.gz storages src/.env
+gowa start
+ls -lh /opt/gowa/backups</code></pre>
+<p>أوقف الخدمة قبل النسخ لأن <code>SQLite</code> يستخدم ملفات <code>WAL</code>، ونسخها أثناء الكتابة قد يعطي نسخة تالفة.
+يُفضَّل وضع النسخ على القرص الآخر (الـ SSD الثاني) أو نقلها خارج الحاسب.</p>
+
+<h3>13.3 أوامر مفيدة</h3>
+<table>
+  <tr><th>الأمر</th><th>الوظيفة</th></tr>
+  <tr><td><code>gowa ps</code></td><td>حالة الـ container</td></tr>
+  <tr><td><code>gowa logs -f whatsapp_go</code></td><td>متابعة الـ logs مباشرة</td></tr>
+  <tr><td><code>gowa restart</code></td><td>إعادة تشغيل (بدون قراءة <code>.env</code> من جديد)</td></tr>
+  <tr><td><code>gowa up -d</code></td><td>تطبيق تغييرات <code>.env</code> أو التشغيل بعد إيقاف</td></tr>
+  <tr><td><code>gowa down</code></td><td>إيقاف وحذف الـ container (البيانات في <code>storages</code> تبقى)</td></tr>
+  <tr><td><code>docker stats</code></td><td>استهلاك <code>CPU</code> و <code>RAM</code></td></tr>
+  <tr><td><code>df -h /</code></td><td>المساحة المتبقية على القرص</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="trouble"><span class="n">14</span>حل المشاكل (troubleshooting)</h2>
+<table>
+  <tr><th>العَرَض</th><th>السبب المحتمل</th><th>الحل</th></tr>
+  <tr><td><code>permission denied ... docker.sock</code></td><td>المستخدم ليس في مجموعة <code>docker</code> بعد</td><td>نفّذ <code>newgrp docker</code> أو استخدم <code>sudo docker ...</code> مؤقتاً.</td></tr>
+  <tr><td><code>Ctrl+V</code> لا يلصق في الـ Terminal</td><td>اختصار مختلف على Linux</td><td>استخدم <code>Ctrl+Shift+V</code> أو زر الفأرة الأيمن ← <code>Paste</code>.</td></tr>
+  <tr><td>الـ container يخرج فوراً (<code>Exited</code>)</td><td>غالباً <code>AUTH_JWT_SECRET</code> ناقص أو أقصر من 32 byte</td><td>راجع <code>gowa logs whatsapp_go</code>، وصحّح <code>src/.env</code> ثم <code>gowa up -d</code>.</td></tr>
+  <tr><td>كل الطلبات ترجع <code>401</code></td><td>لا يوجد مستخدم في قاعدة البيانات</td><td>فعّل <code>AUTH_BOOTSTRAP_ADMIN</code> ثم <code>gowa up -d</code> (يعمل فقط والجدول فارغ).</td></tr>
+  <tr><td><code>port is already allocated</code></td><td>برنامج آخر يستخدم المنفذ 3020</td><td>اعرفه بـ <code>sudo ss -ltnp | grep 3020</code>.</td></tr>
+  <tr><td><code>Could not resolve host</code> أثناء الـ build</td><td>مشكلة DNS أو إنترنت</td><td>تحقق بـ <code>ping -c 3 proxy.golang.org</code> وأعد المحاولة.</td></tr>
+  <tr><td><code>no space left on device</code></td><td>القرص الرئيسي ممتلئ</td><td><code>docker system prune -f</code>، وراجع <code>df -h</code>.</td></tr>
+  <tr><td>الخدمة لم ترجع بعد الـ reboot</td><td>الـ <code>cron</code> غير مضاف أو Docker لم يبدأ</td><td>راجع <code>crontab -l</code> و <code>cat /opt/gowa/logs/boot.log</code> و <code>systemctl status docker</code>.</td></tr>
+  <tr><td>RustDesk لا يعمل بعد الـ reboot أو شاشة سوداء</td><td>جلسة <code>Wayland</code> أو RustDesk ليس <code>service</code></td><td>يحتاج المدير لفتح الجلسة يدوياً؛ ثم طبّق القسم <a href="#rustdesk">3.2</a>.</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="done"><span class="n">15</span>قائمة التحقق النهائية (checklist)</h2>
+<ul>
+  <li>☐ <code>systemctl is-enabled rustdesk</code> ترجع <code>enabled</code>، ومعه <code>permanent password</code>.</li>
+  <li>☐ <code>systemctl is-enabled docker</code> ترجع <code>enabled</code>.</li>
+  <li>☐ <code>docker compose ls</code> يُظهر مشروعاً باسم <code>gowa</code>، و <code>/opt/gowa/PROJECT.md</code> موجود.</li>
+  <li>☐ <code>git -C /opt/gowa/app remote -v</code> يُظهر <code>git@github-gowa:...</code> (مفتاح المشروع وحده).</li>
+  <li>☐ <code>gowa ps</code> يُظهر <code>whatsapp_go</code> في حالة <code>Up</code>.</li>
+  <li>☐ <code>curl -i http://localhost:3020/health</code> يرجع <code>200 OK</code>.</li>
+  <li>☐ تم الدخول إلى الـ dashboard وربط رقم WhatsApp بنجاح.</li>
+  <li>☐ رسالة اختبار وصلت، والـ <code>webhook</code> استقبل رسالة واردة.</li>
+  <li>☐ <code>AUTH_BOOTSTRAP_ADMIN</code> معطّل بعد أول دخول.</li>
+  <li>☐ <code>WHATSAPP_WEBHOOK</code> لم يعد يشير إلى <code>webhook.site</code>.</li>
+  <li>☐ الـ <code>suspend</code> معطّل، و سطر <code>@reboot</code> موجود في <code>crontab -l</code>.</li>
+  <li>☐ نسخة احتياطية أولى من <code>storages</code> و <code>src/.env</code> محفوظة.</li>
+  <li>☐ الـ secrets محفوظة لدى المدير في مكان آمن.</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="qa"><span class="n">16</span>أسئلة وأجوبة (Q&amp;A)</h2>
+<p>يُضاف هنا كل سؤال جديد مع جوابه، بالترتيب.</p>
+
+<div class="qa">
+  <p class="q">س1: ما الخطوات على أداة RustDesk لتشغيل المشروع على حاسب المدير؟ <span class="tag">2026-12-06</span></p>
+  <p><code>RustDesk</code> وسيلة <b>remote access</b> فقط. الخطوات: تأمين جلسة <code>RustDesk</code> لتنجو من الـ reboot (القسم 3)،
+  فتح الـ <code>Terminal</code> (القسم 4)، تثبيت <code>Docker Engine</code> و <code>Git</code> (القسم 6)، نقل الكود (القسم 7)،
+  إعداد <code>src/.env</code> (القسم 8)، ثم <code>docker compose up -d --build</code> (القسم 9)،
+  وأخيراً ربط رقم WhatsApp وضمان استمرار الخدمة (الأقسام 10 و 11).</p>
+</div>
+
+<div class="qa">
+  <p class="q">س2: الحاسب يعمل بنظام Linux ولم أجد قائمة Start، ماذا يتغير؟ <span class="tag">2026-12-06</span></p>
+  <p>صحيح، الصورة تُظهر <b>Ubuntu</b> بواجهة <code>GNOME</code>، وتم تحويل الدليل كله لـ Linux. أهم الفروق:</p>
+  <ul>
+    <li>بدل قائمة Start: زر <b>Show Apps</b> أسفل الشريط الأيسر أو زر <code>Super</code>، ثم <code>Terminal</code> (أو <code>Ctrl+Alt+T</code>).</li>
+    <li>بدل <code>PowerShell</code> و <code>winget</code>: الـ <code>Terminal</code> و <code>apt</code>، والأوامر الإدارية تبدأ بـ <code>sudo</code>.</li>
+    <li>بدل <code>Docker Desktop</code>: <b>Docker Engine</b> مباشرة، ولا حاجة لـ <code>WSL2</code>.</li>
+    <li>Docker يبدأ مع الإقلاع دون تسجيل دخول، ونضيف <code>cron @reboot</code> لإعادة الـ container تلقائياً.</li>
+    <li>اللصق في الـ Terminal بـ <code>Ctrl+Shift+V</code>.</li>
+    <li>انتبه لجلسة <code>Wayland</code> قبل أي reboot كي لا تفقد الوصول عبر RustDesk (القسم 3.2).</li>
+  </ul>
+</div>
+
+<div class="qa">
+  <p class="q">س3: نفّذت إزالة الحزم القديمة وإضافة الـ repository، والـ repo عندنا private: كيف أعمل clone؟ وما الخطوات التالية؟ <span class="tag">2026-12-06</span></p>
+  <p><b>قراءة الـ output:</b> كل شيء نجح. لاحظ أن الحاسب كان عليه <code>docker.io</code> (نسخة Ubuntu) وتمت إزالته؛
+  البيانات في <code>/var/lib/docker</code> باقية، لكن أي containers قديمة توقفت — افحصها بعد التثبيت (الملاحظة في القسم 6.1).
+  أوامر الـ keyring و <code>tee</code> لا تطبع شيئاً عند النجاح؛ تحقق منها بالأوامر في نهاية القسم 6.2.</p>
+  <p><b>الـ repo الخاص:</b> الأفضل <b>Deploy key</b> (القسم 7، الخيار A): تولّد مفتاح <code>SSH</code> على الحاسب، ويضيفه يزن (صاحب الـ repo) في
+  <code>Settings → Deploy keys</code> بصلاحية قراءة فقط. إن لم يكن ممكناً الآن، استخدم token يُنشئه صاحب الـ repo (الخيار B)،
+  أو انقل <code>zip</code> عبر RustDesk (الخيار C).</p>
+  <p><b>الخطوات التالية بالترتيب:</b></p>
+  <ol>
+    <li>تحقق من الـ repository (نهاية 6.2).</li>
+    <li>القسم 6.3: تثبيت <code>docker-ce</code> و <code>docker-compose-plugin</code> و <code>systemctl enable --now docker</code>.</li>
+    <li>القسم 6.4 و 6.5: إضافة المستخدم لمجموعة <code>docker</code> والتحقق بـ <code>hello-world</code>، ثم <code>docker ps -a</code> للتأكد من الـ containers القديمة.</li>
+    <li>اختياري: <code>sudo apt autoremove -y</code> لإزالة <code>bridge-utils</code> و <code>pigz</code> و <code>ubuntu-fan</code> غير المستخدمة.</li>
+    <li>القسم 7: الـ Deploy key ثم <code>git clone</code> إلى <code>/opt/gowa</code>.</li>
+    <li>القسم 8 فما بعد: ملف <code>.env</code> ثم <code>docker compose up -d --build</code>.</li>
+  </ol>
+</div>
+
+<div class="qa">
+  <p class="q">س4: التثبيت انتهى لكن ظهر <code>Job for docker.service failed</code>، و <code>systemctl: invalid option -- 'G'</code>. ما العمل؟ <span class="tag">2026-12-06</span></p>
+  <p><b>ما نجح:</b> الـ repository صحيح (<code>noble stable</code>)، والحزم الست تثبّتت (<code>docker-ce 29.10.1</code>، <code>compose plugin 5.8.1</code>)،
+  و <code>usermod -aG docker</code> نجح في المحاولة الثانية.</p>
+  <p><b>خطأ <code>invalid option -- 'G'</code>:</b> ليس مشكلة؛ سطران التصقا عند اللصق (<code>containerdsudo usermod ...</code>). أعدت تنفيذه صحيحاً بعدها.</p>
+  <p><b>المشكلة الفعلية:</b> خدمة <code>docker</code> لم تبدأ، والسبب الأرجح بقايا <code>docker.io</code> المُزال (كان <code>docker.socket</code> القديم ما زال active عند الإزالة).
+  نفّذ "المحاولة الأولى" في القسم 6.3.1؛ إن لم تنجح، أرسل ناتج أوامر التشخيص هناك لنحدد السبب بدقة قبل أي تعديل.</p>
+</div>
+
+<div class="qa">
+  <p class="q">س5: قد يكون على الحاسب أكثر من مشروع؛ أريد إعداداً احترافياً منفصلاً لهذا المشروع، ومفتاح الـ deploy منظماً في مكان مستقل. <span class="tag">2026-12-06</span></p>
+  <p>Docker يعمل (<code>Hello from Docker!</code>) ✔. أعدت كتابة القسم 7 بالكامل على مبدأ: <b>كل ما يخص المشروع يحمل اسم <code>gowa</code></b>:</p>
+  <ul>
+    <li><b>المجلد:</b> <code>/opt/gowa/</code> وفيه <code>app/</code> (الكود) و <code>backups/</code> و <code>logs/</code> و <code>PROJECT.md</code>.</li>
+    <li><b>المفتاح:</b> <code>~/.ssh/deploy_keys/gowa/id_ed25519</code>، مع ملف إعداد مستقل <code>~/.ssh/config.d/gowa.conf</code> (Host <code>github-gowa</code>)،
+        و <code>~/.ssh/config</code> الرئيسي يحتوي فقط <code>Include config.d/*.conf</code>.</li>
+    <li><b>Docker:</b> <code>COMPOSE_PROJECT_NAME=gowa</code> في <code>/opt/gowa/app/.env</code>، فتصبح الـ containers والشبكة باسم <code>gowa-*</code> ولا تتصادم مع مشروع آخر.</li>
+    <li><b>المنفذ:</b> فحص أن <code>3020</code> غير مستخدم قبل التشغيل.</li>
+  </ul>
+  <p>تم تحديث كل المسارات في الأقسام التالية تبعاً لذلك (<code>/opt/gowa/app</code>، النسخ في <code>/opt/gowa/backups</code>، الـ log في <code>/opt/gowa/logs</code>).
+  ولأي مشروع قادم اتبع نفس قاعدة التسمية في القسم 7.1.</p>
+</div>
+
+<div class="qa">
+  <p class="q">س6: أريد تفريغ src/.env ولصق الـ .env الذي أشغّل به المشروع حالياً، مع قائمة المفاتيح التي يجب تغييرها. وكيف يُحدَّد الـ port؟ وما أوامر التشغيل الخاصة باسم المشروع؟ <span class="tag">2026-12-06</span></p>
+  <p><b>التفريغ واللصق:</b> <code>: &gt; src/.env</code> ثم <code>chmod 600 src/.env</code> ثم <code>nano src/.env</code>، وبعد الحفظ <code>sed -i 's/\r$//' src/.env</code> لإزالة نهايات أسطر Windows (القسمان 8.1 و 8.2).</p>
+  <p><b>أهم ملاحظة:</b> ملفك يربط <code>DB_URI</code> و <code>CHAT_STORAGE_URI</code> بقاعدة PostgreSQL مشتركة مع السيرفر الحالي. إن كان السيرفر الجديد منفصلاً، غيّرهما إلى SQLite محلي؛
+  وإن كان بديلاً عن الحالي، أوقف القديم قبل التشغيل. قائمة المفاتيح الكاملة لكل حالة في القسم 8.4.</p>
+  <p><b>الـ port:</b> التطبيق يستمع على <code>3000</code> داخل الـ container (لأن <code>APP_PORT</code> غير موجود في ملفك)، و <code>docker-compose.yml</code> يربطه بـ <code>3020</code> على الحاسب.
+  نسخ الـ .env لا يغيّر شيئاً: المشروع على <code>http://localhost:3020</code>. لا تضف <code>APP_PORT</code> (القسم 8.6).</p>
+  <p><b>أوامر التشغيل:</b> alias باسم المشروع <code>gowa</code> = <code>docker compose -p gowa -f /opt/gowa/app/docker-compose.yml</code>،
+  ثم <code>gowa config --quiet</code> ← <code>gowa up -d --build</code> ← <code>gowa ps</code> ← <code>curl -i http://localhost:3020/health</code> (القسم 9).
+  وتم تحويل أوامر الأقسام التالية (التحديث، النسخ الاحتياطي، cron) إلى نفس الصيغة.</p>
+</div>
+
+<div class="qa">
+  <p class="q">س7: الإنترنت عندي مستقر لكن RustDesk يرجع: <code>Failed to connect: the target device is offline or does not exist</code>. لماذا؟ <span class="tag">2026-12-07</span></p>
+  <p>الرسالة تعني أن خادم RustDesk لا يرى <b>حاسب المدير</b> متصلاً؛ المشكلة في جهة الحاسب، لا في إنترنتك، ولا تُحل من عندك.
+  الأسباب الأرجح بالترتيب: الحاسب دخل <code>suspend</code> (لم نطبّق القسم 11.1 بعد)، أو أُعيد تشغيله ويقف عند شاشة الدخول، أو خدمة RustDesk متوقفة، أو الحاسب فقد الإنترنت.
+  اطلب من المدير فحص الحاسب حسب جدول القسم 3.3، وبعد عودة الاتصال طبّق الوقاية هناك (أولها تعطيل الـ suspend) قبل إكمال أي خطوة أخرى.</p>
+</div>
+
+<div class="qa">
+  <p class="q">س8: عندي قاعدة بيانات جديدة للسيرفر؛ أريد إعدادها مثل الـ .env الحالي، وتوليد المفاتيح السرية بـ openssl جاهزة للنسخ. <span class="tag">2026-12-07</span></p>
+  <p>بما أن القاعدة <b>جديدة ومنفصلة</b>، فهذه هي الحالة A من القسم 8.4، لكن مع PostgreSQL (Supabase) بدل SQLite، وبنفس قواعد الإعداد الحالي:
+  <code>postgres://</code>، و session pooler على <code>5432</code>، و <code>sslmode=require</code>، لكلٍّ من <code>DB_URI</code> و <code>CHAT_STORAGE_URI</code>.</p>
+  <p>القيم الجاهزة (الرابط مع كلمة السر، و <code>AUTH_JWT_SECRET</code>، و <code>SERVICE_API_KEY_PEPPER</code>، و <code>AUTH_BOOTSTRAP_ADMIN</code>) موجودة في ملف <b>منفصل خارج الـ repo</b>
+  كي لا تُرفع إلى git بالخطأ: <code>D:\work\backend\go\go-whatsapp-web-multidevice\gowa-server-secrets-ar.html</code>، مع أوامر تعطيل الأسطر القديمة ولصق الجديدة والتحقق.</p>
+  <p>مفاتيح التكامل الخارجي (<code>AGENT_*_KEY</code> و <code>META_*</code> ومفاتيح STT) لم تُغيَّر عن قصد، لأنها مشتركة مع أنظمة أخرى.</p>
+</div>
+
+<div class="qa">
+  <p class="q">س9: هذا رابط Supabase الجديد (Direct connection على <code>db.dvcgooorjbwkemrjipdc.supabase.co</code>)؛ اكتب الرابط الصحيح جاهزاً، وكيف أرسل لك الـ POOLER_HOST؟ <span class="tag">2026-12-07</span></p>
+  <p>الرابط المنسوخ هو <b>Direct connection</b> ولا يصلح كما هو: الـ host <code>IPv6-only</code> و Docker بلا IPv6 افتراضياً، والـ scheme <code>postgresql://</code> مرفوض في <code>DB_URI</code>.
+  الصحيح هو <b>Session pooler</b> باسم المستخدم <code>postgres.dvcgooorjbwkemrjipdc</code> على <code>5432</code> مع <code>sslmode=require</code>.
+  الـ POOLER_HOST تأخذه من Supabase: <code>Connect → Connection String → Method: Session pooler</code>، وترسل الرابط الظاهر كاملاً (لا يحتوي كلمة السر).
+  كل المتغيرات بقيمها الجديدة في القسم 8.4، والرابط جاهز فيه ما عدا الـ host.</p>
+</div>
+
+<div class="qa">
+  <p class="q">س10: رابط الـ Session pooler: <code>postgresql://postgres.dvcgooorjbwkemrjipdc:[YOUR-DATABASE-PASSWORD]@aws-1-ap-northeast-1.pooler.supabase.com:5432/postgres</code> <span class="tag">2026-12-07</span></p>
+  <p>تم: الـ host هو <code>aws-1-ap-northeast-1.pooler.supabase.com</code>. الرابطان في القسم 8.4 أصبحا نهائيين (scheme <code>postgres://</code>، كلمة السر، المنفذ <code>5432</code>، <code>sslmode=require</code>)،
+  وأوامر الاختبار (<code>getent</code> و <code>/dev/tcp</code>) تستخدم الـ host الفعلي.</p>
+</div>
+
+<!-- QA-END -->
+
+</div>
+
+<script>
+document.querySelectorAll('pre').forEach(function(pre){
+  var b=document.createElement('button');b.className='copy';b.textContent='نسخ';
+  b.onclick=function(){
+    var c=pre.querySelector('code').cloneNode(true);
+    c.querySelectorAll('.c').forEach(function(x){x.remove()});
+    var t=c.textContent.replace(/\n{3,}/g,'\n\n').trim();
+    navigator.clipboard.writeText(t).then(function(){b.textContent='تم النسخ ✓';setTimeout(function(){b.textContent='نسخ'},1500)});
+  };
+  pre.appendChild(b);
+});
+</script>
+</body>
+</html>

@@ -53,6 +53,14 @@ export const PERMISSIONS = {
   MESSAGES_MARK: 'messages.mark',
   /** Send, react, revoke, edit, delete, forward. */
   MESSAGES_SEND: 'messages.send',
+  /**
+   * Send a one-time verification code. Read here only as a service-key scope
+   * ceiling: a principal may not grant a key a scope it does not hold itself
+   * (service-keys guide §1).
+   */
+  OTP_SEND: 'otp.send',
+  /** Check a one-time verification code. A service-key scope, like `OTP_SEND`. */
+  OTP_VERIFY: 'otp.verify',
   /** Read `metadata_debug` and `has_debug` — both maskable; see `./redaction`. */
   MESSAGES_DEBUG_READ: 'messages.debug.read',
   /** Read a voice message's transcript — maskable; see `./redaction`. */

@@ -25,9 +25,18 @@ owner asked for: the advisory review panel (`senior-reviewer`,
 reviews the plan **before** any code is written, and every finding is answered in
 `plan.md > Panel response`.
 
-Consequently `intake.md`, `research.md`, `review.md` and `comprehension.md` do
-not exist; `spec.md`, `plan.md`, `implement.md` and `verify.md` are authored
-directly as the record of what was specified, decided, changed and validated.
+`spec.md`, `plan.md`, `implement.md` and `verify.md` were authored directly, at
+the time, as the record of what was specified, decided, changed and validated.
+
+**Backfill (2026-09-19):** `intake.md`, `research.md`, `review.md` and
+`comprehension.md` were added afterwards so the workspace is complete and
+readable. Each carries `backfilled: true` in its front-matter and says so at the
+top. They reconstruct what the work actually turned on — drawn from `spec.md`,
+`plan.md` and `implement.md` — and they do not claim that a staged command ran on
+2026-09-15. `review.md` records the advisory panel review that genuinely
+happened; `comprehension.md` carries its questions **unanswered**, because a
+comprehension check answered by anyone but the owner, after the fact, is not a
+comprehension check.
 
 This mirrors the delivery shape of tickets `z8pmx9md6x` (1) through
 `z8pmx9mf1b` (11), at the owner's request.
