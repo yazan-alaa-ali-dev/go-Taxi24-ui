@@ -35,6 +35,17 @@ Consequently:
 - `state: verified` reflects that validation ran and passed (`verify.md`), not
   that the `/verify` gate signed it off. Closure is left to the gate.
 
+**Backfill (2026-09-19).** The artifacts that were missing — `intake.md`,
+`research.md`, `review.md` and `comprehension.md`, whichever of them this
+workspace lacked — were added afterwards so the workspace is complete and
+readable. Each carries `backfilled: true` in its front-matter and says so at the
+top. They reconstruct what the work actually turned on, drawn from the artifacts
+that *were* written at the time, and they do **not** claim that a staged command
+ran on the dates recorded above. `review.md` records the advisory panel review
+that genuinely happened; `comprehension.md` carries its questions **unanswered**,
+because a comprehension check answered by anyone but the owner, after the fact,
+is not a comprehension check.
+
 ## Execution context
 
 - ClickUp: <https://app.clickup.com/t/z8pmx9kcvd>

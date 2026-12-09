@@ -27,11 +27,19 @@ answered in `plan.md > Panel response`.
 
 Consequently:
 
-- `intake.md`, `research.md`, `review.md` and `comprehension.md` do not exist —
-  no `/research`, `/spec`, `/plan`, `/review` or `/verify` command was executed
+- No `/research`, `/spec`, `/plan`, `/review` or `/verify` command was executed
   and no comprehension gate was recorded.
-- `spec.md`, `plan.md`, `implement.md` and `verify.md` were authored directly as
-  the record of what was specified, decided, changed and validated.
+- `spec.md`, `plan.md`, `implement.md` and `verify.md` were authored directly, at
+  the time, as the record of what was specified, decided, changed and validated.
+- **Backfill (2026-09-19):** `intake.md`, `research.md`, `review.md` and
+  `comprehension.md` were added afterwards so the workspace is complete and
+  readable. Each carries `backfilled: true` in its front-matter and says so at
+  the top. They reconstruct what the work actually turned on — drawn from
+  `spec.md`, `plan.md` and `implement.md` — and they do not claim that a staged
+  command ran on 2026-08-18. `review.md` records the advisory panel review that
+  genuinely happened; `comprehension.md` carries its questions **unanswered**,
+  because a comprehension check answered by anyone but the owner, after the fact,
+  is not a comprehension check.
 - `state: verified` reflects that validation ran and passed (`verify.md`), not
   that the `/verify` gate signed it off. Closure is left to the gate, so the
   state stops short of `closed`.
