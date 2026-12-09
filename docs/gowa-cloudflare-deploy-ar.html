@@ -1,0 +1,659 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>whatssender: رفع الفرونت على Cloudflare وربطه بالباك اند عبر Tunnel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0f1216; --panel:#161b22; --panel2:#1c232c; --line:#2a333e;
+    --text:#e6e9ee; --muted:#9aa5b1; --accent:#5fb3ff; --ok:#4cc38a;
+    --warn:#f0b54a; --bad:#ff6b6b; --code:#0b0e12;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font-family:"IBM Plex Sans Arabic","Noto Naskh Arabic","Cairo",sans-serif;
+    font-size:17px;line-height:1.9}
+  .wrap{max-width:960px;margin:0 auto;padding:40px 22px 90px}
+  header{border-bottom:1px solid var(--line);padding-bottom:22px;margin-bottom:28px}
+  h1{font-size:30px;margin:0 0 8px;line-height:1.4}
+  .sub{color:var(--muted);margin:0}
+  h2{font-size:23px;margin:52px 0 14px;padding-top:10px;border-top:1px solid var(--line)}
+  h2 .n{display:inline-block;min-width:34px;height:34px;line-height:34px;text-align:center;
+    border-radius:8px;background:var(--panel2);color:var(--accent);margin-left:10px;font-size:18px}
+  h3{font-size:19px;margin:30px 0 8px;color:#cfd8e3}
+  p{margin:10px 0}
+  a{color:var(--accent)}
+  code{font-family:"JetBrains Mono",Consolas,monospace;font-size:14.5px;background:var(--panel2);
+    padding:1px 6px;border-radius:5px;direction:ltr;unicode-bidi:embed}
+  pre{direction:ltr;text-align:left;background:var(--code);border:1px solid var(--line);
+    border-radius:10px;padding:16px 18px;overflow-x:auto;margin:12px 0;position:relative}
+  pre code{background:none;padding:0;font-size:14px;line-height:1.7;color:#d6e2ee}
+  pre .c{color:#6f7f8f}
+  .copy{position:absolute;top:8px;right:8px;background:var(--panel2);color:var(--muted);
+    border:1px solid var(--line);border-radius:6px;font:12px "IBM Plex Sans Arabic",sans-serif;
+    padding:3px 10px;cursor:pointer}
+  .copy:hover{color:var(--text)}
+  .box{border:1px solid var(--line);border-right:4px solid var(--accent);background:var(--panel);
+    border-radius:10px;padding:14px 18px;margin:16px 0}
+  .box.warn{border-right-color:var(--warn)}
+  .box.bad{border-right-color:var(--bad)}
+  .box.ok{border-right-color:var(--ok)}
+  .box b.t{display:block;margin-bottom:4px}
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15.5px}
+  th,td{border:1px solid var(--line);padding:9px 12px;vertical-align:top;text-align:right}
+  th{background:var(--panel2);color:#cfd8e3}
+  td{background:var(--panel)}
+  ol li,ul li{margin:6px 0}
+  nav.toc{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 22px}
+  nav.toc ol{margin:6px 0;padding-right:20px;columns:2;column-gap:36px}
+  nav.toc a{text-decoration:none}
+  .flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}
+  .flow span{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-size:15px}
+  .flow i{color:var(--muted);font-style:normal}
+  .qa{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 20px;margin:16px 0}
+  .qa .q{color:var(--accent);font-weight:700}
+  .tag{display:inline-block;font-size:12.5px;padding:1px 8px;border-radius:20px;background:var(--panel2);color:var(--muted);margin-right:6px}
+  .step{display:inline-block;background:var(--accent);color:#0f1216;border-radius:6px;padding:0 9px;font-weight:700;margin-left:8px;font-size:14px}
+  .where{display:inline-block;font-size:12.5px;padding:1px 9px;border-radius:20px;border:1px solid var(--line);color:var(--muted);margin-right:8px;font-weight:400}
+  @media (max-width:640px){nav.toc ol{columns:1}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>whatssender: رفع الفرونت على Cloudflare وربطه بالباك اند عبر Tunnel</h1>
+  <p class="sub">الجزء الثاني من المهمة: نرفع الـ frontend على Cloudflare Workers في <b>الحساب الجديد</b>، ونفتح Cloudflare Tunnel إلى الباك اند الذي يعمل على حاسب المدير على <code>localhost:3020</code>.</p>
+  <p class="sub">آخر تحديث: 2026-12-08 · الدليل مكتوب بالقيم الفعلية (<code>hicoiny.com</code> و <code>whatssender</code>). كل سؤال جديد يُضاف في قسم <a href="#qa">Q&amp;A</a>.</p>
+</header>
+
+<nav class="toc">
+  <b>المحتويات</b>
+  <ol>
+    <li><a href="#big">الصورة الكاملة (big picture)</a></li>
+    <li><a href="#names">الأسماء النهائية للمشروع</a></li>
+    <li><a href="#roadmap">خريطة الطريق: 12 خطوة</a></li>
+    <li><a href="#phase1">المرحلة 1: التجهيز (الخطوات 1–3)</a></li>
+    <li><a href="#phase2">المرحلة 2: الـ Tunnel (الخطوات 4–6)</a></li>
+    <li><a href="#phase3">المرحلة 3: الفرونت (الخطوات 7–10)</a></li>
+    <li><a href="#phase4">المرحلة 4: التحقق والتنظيف (11–12)</a></li>
+    <li><a href="#manual">البديل: النشر اليدوي بـ wrangler</a></li>
+    <li><a href="#how">كيف يعمل الـ Worker من الداخل</a></li>
+    <li><a href="#security">الأمان (security notes)</a></li>
+    <li><a href="#trouble">حل المشاكل (troubleshooting)</a></li>
+    <li><a href="#check">قائمة التحقق النهائية</a></li>
+    <li><a href="#qa">أسئلة وأجوبة (Q&amp;A)</a></li>
+  </ol>
+</nav>
+
+<!-- ============================================================ -->
+<h2 id="big"><span class="n">1</span>الصورة الكاملة (big picture)</h2>
+<p>الـ dashboard لا يعرف عنوان الباك اند أبداً. كل طلباته تذهب إلى <b>نفس الـ origin</b> تحت المسار <code>/api</code>.</p>
+<p>الـ Cloudflare Worker يستقبل هذه الطلبات ويمرّرها إلى الباك اند عبر عنوان HTTPS يعطيه لنا الـ tunnel.</p>
+
+<div class="flow">
+  <span>المتصفح</span><i>←</i>
+  <span>whatssender.hicoiny.com (Worker)</span><i>←</i>
+  <span>whatssender-api.hicoiny.com</span><i>←</i>
+  <span>Cloudflare Tunnel</span><i>←</i>
+  <span>cloudflared على Ubuntu</span><i>←</i>
+  <span>localhost:3020</span>
+</div>
+
+<table>
+  <tr><th>الطبقة</th><th>أين تعمل</th><th>دورها</th></tr>
+  <tr><td>Cloudflare Worker</td><td>Cloudflare edge، الحساب الجديد</td><td>يعرض الـ dashboard، ويمرّر <code>/api/*</code> و <code>/health</code> إلى الباك اند</td></tr>
+  <tr><td>Cloudflare Tunnel</td><td>بين Cloudflare وحاسب المدير</td><td>عنوان HTTPS عام للباك اند <b>بدون فتح أي port</b> على الـ router</td></tr>
+  <tr><td><code>cloudflared</code></td><td>Ubuntu، كـ systemd service</td><td>اتصال outbound دائم، يوجّه الطلبات إلى <code>localhost:3020</code></td></tr>
+  <tr><td><code>whatsapp_go</code> (Docker)</td><td>Ubuntu، port <code>3020</code></td><td>الباك اند نفسه (أكملته في الجزء الأول)</td></tr>
+</table>
+
+<div class="box ok">
+  <b class="t">لا نحتاج أي تعديل على الكود</b>
+  الفرع <code>main</code> في الـ repo يحتوي أصلاً <code>wrangler.jsonc</code> و <code>worker/index.js</code> (تأكدت منهما).
+  المطلوب فقط إعداد deployment: tunnel، ثم Worker، ثم secret واحد اسمه <code>GOWA_ORIGIN</code>.
+</div>
+
+<!-- ============================================================ -->
+<h2 id="names"><span class="n">2</span>الأسماء النهائية للمشروع</h2>
+<table>
+  <tr><th>العنصر</th><th>القيمة</th><th>ملاحظة</th></tr>
+  <tr><td>الـ domain</td><td><code>hicoiny.com</code></td><td>موجود و <code>Active</code> على الحساب الجديد</td></tr>
+  <tr><td>عنوان الـ dashboard</td><td><code>https://whatssender.hicoiny.com</code></td><td>custom domain للـ Worker، وهو ما يفتحه المستخدمون</td></tr>
+  <tr><td>عنوان الباك اند</td><td><code>https://whatssender-api.hicoiny.com</code></td><td>tunnel public hostname، ويستخدمه الـ Worker فقط</td></tr>
+  <tr><td>اسم الـ tunnel</td><td><code>whatssender</code></td><td>اسم داخلي في Zero Trust</td></tr>
+  <tr><td>اسم الـ Worker</td><td><code>gowa-ui</code></td><td>اسم داخلي، يجب أن يطابق <code>"name"</code> في <code>wrangler.jsonc</code></td></tr>
+  <tr><td>قيمة <code>GOWA_ORIGIN</code></td><td><code>https://whatssender-api.hicoiny.com</code></td><td>بدون <code>/</code> في الآخر</td></tr>
+</table>
+
+<div class="box">
+  <b class="t">لماذا <code>whatssender-api</code> بشرطة، وليس <code>api.whatssender</code>؟</b>
+  شهادة Cloudflare المجانية (Universal SSL) تغطي <code>hicoiny.com</code> ومستوى واحد فقط: <code>*.hicoiny.com</code>.
+  الاسم <code>api.whatssender.hicoiny.com</code> مستويان، فيحتاج Advanced Certificate مدفوعة، وإلا يظهر خطأ SSL.
+  أما <code>whatssender-api.hicoiny.com</code> فمستوى واحد ومجاني.
+</div>
+
+<div class="box">
+  <b class="t">لماذا يبقى اسم الـ Worker <code>gowa-ui</code>؟</b>
+  الاسم لا يراه أي مستخدم، لأن الجميع يدخلون عبر <code>whatssender.hicoiny.com</code>.
+  ونشر GitHub التلقائي (Workers Builds) <b>يفشل</b> إن اختلف اسم الـ Worker عن <code>"name"</code> في <code>wrangler.jsonc</code>.
+  إن أردت تسميته <code>whatssender</code> أيضاً، فهذا تعديل على ملف في الـ repo، ويحتاج ticket صغيراً قبل الخطوة 8.
+</div>
+
+<!-- ============================================================ -->
+<h2 id="roadmap"><span class="n">3</span>خريطة الطريق: 12 خطوة</h2>
+<table>
+  <tr><th>#</th><th>الخطوة</th><th>أين</th></tr>
+  <tr><td colspan="3"><b>المرحلة 1: التجهيز</b></td></tr>
+  <tr><td><a href="#s1">1</a></td><td>فحص <code>hicoiny.com</code> و DNS records في الحساب الجديد</td><td>Cloudflare (الحساب الجديد)</td></tr>
+  <tr><td><a href="#s2">2</a></td><td>فحص الباك اند و <code>APP_BASE_PATH</code></td><td>Ubuntu (RustDesk)</td></tr>
+  <tr><td><a href="#s3">3</a></td><td>تفعيل Zero Trust أول مرة</td><td>Cloudflare (الحساب الجديد)</td></tr>
+  <tr><td colspan="3"><b>المرحلة 2: الـ Tunnel</b></td></tr>
+  <tr><td><a href="#s4">4</a></td><td>إنشاء الـ tunnel <code>whatssender</code> ونسخ الـ token</td><td>Cloudflare (الحساب الجديد)</td></tr>
+  <tr><td><a href="#s5">5</a></td><td>تثبيت <code>cloudflared</code> كـ service</td><td>Ubuntu (RustDesk)</td></tr>
+  <tr><td><a href="#s6">6</a></td><td>ربط <code>whatssender-api.hicoiny.com</code> بـ <code>localhost:3020</code> والتحقق</td><td>Cloudflare + حاسبك</td></tr>
+  <tr><td colspan="3"><b>المرحلة 3: الفرونت</b></td></tr>
+  <tr><td><a href="#s7">7</a></td><td>تجهيز الفرع <code>main</code> على GitHub</td><td>حاسبك + GitHub</td></tr>
+  <tr><td><a href="#s8">8</a></td><td>إنشاء الـ Worker من الـ GitHub repo (Workers Builds)</td><td>Cloudflare (الحساب الجديد)</td></tr>
+  <tr><td><a href="#s9">9</a></td><td>إضافة secret <code>GOWA_ORIGIN</code></td><td>Cloudflare (الحساب الجديد)</td></tr>
+  <tr><td><a href="#s10">10</a></td><td>ربط <code>whatssender.hicoiny.com</code> بالـ Worker</td><td>Cloudflare (الحساب الجديد)</td></tr>
+  <tr><td colspan="3"><b>المرحلة 4: التحقق والتنظيف</b></td></tr>
+  <tr><td><a href="#s11">11</a></td><td>التحقق end-to-end</td><td>المتصفح</td></tr>
+  <tr><td><a href="#s12">12</a></td><td>تنظيف النسخة القديمة على حسابك الشخصي</td><td>Cloudflare (الحساب الشخصي)</td></tr>
+</table>
+
+<div class="box warn">
+  <b class="t">قاعدة لكل الخطوات: تأكد أي حساب Cloudflare مفتوح</b>
+  لديك حسابان. قبل أي خطوة في الـ dashboard، انظر إلى اسم الحساب أعلى الصفحة (account switcher).
+  الخطوات 1 إلى 11 كلها على <b>الحساب الجديد</b>، والخطوة 12 فقط على حسابك الشخصي.
+</div>
+
+<!-- ============================================================ -->
+<h2 id="phase1"><span class="n">4</span>المرحلة 1: التجهيز</h2>
+
+<h3 id="s1"><span class="step">1</span>فحص <code>hicoiny.com</code> و DNS <span class="where">الحساب الجديد</span></h3>
+<ol>
+  <li>سجّل الدخول إلى Cloudflare <b>بالحساب الجديد</b>. إن كان حسابك الشخصي مفتوحاً، اعمل log out أو استخدم private window.</li>
+  <li>من <b>Account Home</b> اختر <code>hicoiny.com</code>، وتأكد أن حالته <code>Active</code>.</li>
+  <li>افتح <b>DNS ← Records</b>، وتأكد أنه <b>لا يوجد</b> أي record باسم <code>whatssender</code> أو <code>whatssender-api</code>.</li>
+  <li>افتح <b>SSL/TLS ← Edge Certificates</b>، وتأكد أن Universal SSL بحالة <code>Active</code>.</li>
+  <li>افتح <b>Rules ← Overview</b>، وابحث عن أي <b>Redirect Rule</b> أو <b>Page Rule</b> يحوّل الـ domain كله إلى موقع آخر. إن وُجد، طبّق الحل في <a href="#qa7">س7</a> قبل المتابعة.</li>
+</ol>
+<p>إن وُجد record قديم بأحد الاسمين، أخبرني قبل حذفه، فقد يكون مستخدماً لشيء آخر.</p>
+
+<h3 id="s2"><span class="step">2</span>فحص الباك اند و <code>APP_BASE_PATH</code> <span class="where">Ubuntu</span></h3>
+<pre><code><span class="c"># 1) الباك اند يعمل؟ المطلوب: HTTP/1.1 200 OK</span>
+curl -i http://localhost:3020/health
+
+<span class="c"># 2) المطلوب ألا يظهر شيء، أو قيمة فارغة</span>
+grep APP_BASE_PATH /opt/gowa/app/src/.env
+</code></pre>
+<p>إن ظهرت قيمة مثل <code>APP_BASE_PATH=/api</code>، توقف وأخبرني، لأنها تغيّر قيمة <code>GOWA_ORIGIN</code> في الخطوة 9.</p>
+
+<h3 id="s3"><span class="step">3</span>تفعيل Zero Trust أول مرة <span class="where">الحساب الجديد</span></h3>
+<ol>
+  <li>من القائمة الجانبية اختر <b>Zero Trust</b>.</li>
+  <li>اختر <b>team name</b>، مثل <code>hicoiny</code>. هذا اسم داخلي ويمكن تغييره لاحقاً.</li>
+  <li>اختر الخطة <b>Free</b>. الـ tunnels مجانية بالكامل.</li>
+  <li>قد يطلب Cloudflare إضافة payment method حتى مع الخطة المجانية بـ <code>$0</code>. هذا طبيعي ولا يُخصم شيء.</li>
+</ol>
+<p>إن كان Zero Trust مفعّلاً من قبل على هذا الحساب، تجاوز هذه الخطوة.</p>
+
+<!-- ============================================================ -->
+<h2 id="phase2"><span class="n">5</span>المرحلة 2: الـ Tunnel</h2>
+
+<h3 id="s4"><span class="step">4</span>إنشاء الـ tunnel <code>whatssender</code> <span class="where">الحساب الجديد</span></h3>
+<ol>
+  <li>Zero Trust ← <b>Networks</b> ← <b>Tunnels</b> ← <b>Create a tunnel</b>.</li>
+  <li>اختر النوع <b>Cloudflared</b>.</li>
+  <li>اسم الـ tunnel: <code>whatssender</code> ← <b>Save tunnel</b>.</li>
+  <li>في صفحة التثبيت اختر <b>Debian</b> و <b>64-bit</b>.</li>
+  <li>انسخ الأمر الذي يبدأ بـ <code>sudo cloudflared service install</code>. هذا الأمر يحتوي الـ token.</li>
+  <li><b>لا تغلق الصفحة</b>، سنكمل منها في الخطوة 6.</li>
+</ol>
+<div class="box bad">
+  <b class="t">الـ token سرّي</b>
+  من يملك هذا الـ token يستطيع تشغيل الـ tunnel وتوجيه <code>whatssender-api.hicoiny.com</code> إلى أي حاسب.
+  انقله عبر RustDesk clipboard فقط، ولا تكتبه في chat أو email أو في هذا الملف.
+</div>
+
+<h3 id="s5"><span class="step">5</span>تثبيت <code>cloudflared</code> كـ service <span class="where">Ubuntu عبر RustDesk</span></h3>
+<p>الصق كل كتلة على حدة، واضغط Enter بعدها. اللصق في الـ Terminal بـ <code>Ctrl+Shift+V</code>.</p>
+<pre><code><span class="c"># 5.1) إضافة الـ apt repository الرسمي لـ Cloudflare</span>
+sudo mkdir -p --mode=0755 /usr/share/keyrings
+curl -fsSL https://pkg.cloudflare.com/cloudflare-main.gpg | sudo tee /usr/share/keyrings/cloudflare-main.gpg >/dev/null
+echo "deb [signed-by=/usr/share/keyrings/cloudflare-main.gpg] https://pkg.cloudflare.com/cloudflared any main" | sudo tee /etc/apt/sources.list.d/cloudflared.list
+</code></pre>
+<pre><code><span class="c"># 5.2) التثبيت والتحقق</span>
+sudo apt-get update
+sudo apt-get install -y cloudflared
+cloudflared --version
+</code></pre>
+<pre><code><span class="c"># 5.3) الصق هنا الأمر المنسوخ من الخطوة 4</span>
+sudo cloudflared service install &lt;TOKEN&gt;
+</code></pre>
+<pre><code><span class="c"># 5.4) التحقق: المطلوب enabled ثم active</span>
+systemctl is-enabled cloudflared
+systemctl is-active cloudflared
+sudo journalctl -u cloudflared -n 20 --no-pager
+</code></pre>
+<p>في الـ logs يجب أن ترى <code>Registered tunnel connection</code>. وفي صفحة الـ tunnel تصبح الحالة <b>HEALTHY</b>، ثم اضغط <b>Next</b>.</p>
+<div class="box ok">
+  <b class="t">يعمل تلقائياً بعد الـ reboot</b>
+  الأمر <code>service install</code> ينشئ systemd unit مفعّلاً، فلا يحتاج cron إضافياً كما فعلنا مع الـ container.
+</div>
+
+<h3 id="s6"><span class="step">6</span>ربط <code>whatssender-api.hicoiny.com</code> بالباك اند <span class="where">الحساب الجديد + حاسبك</span></h3>
+<p>في صفحة الـ tunnel ← تبويب <b>Published application routes</b> (في الواجهة القديمة: Public Hostname) ← <b>Add a published application route</b>:</p>
+<table>
+  <tr><th>الحقل</th><th>القيمة</th></tr>
+  <tr><td>Subdomain</td><td><code>whatssender-api</code></td></tr>
+  <tr><td>Domain</td><td><code>hicoiny.com</code></td></tr>
+  <tr><td>Path</td><td>فارغ</td></tr>
+  <tr><td>Service URL</td><td><code>http://localhost:3020</code> (الـ protocol <b>إجباري</b>)</td></tr>
+</table>
+<div class="box warn">
+  <b class="t">الواجهة الجديدة: حقل واحد Service URL بدل Type + URL</b>
+  الواجهة القديمة كانت تعرض قائمة <b>Type</b> (HTTP) وحقل <b>URL</b> (<code>localhost:3020</code>) منفصلين.
+  الواجهة الجديدة تدمجهما في حقل واحد، فيجب كتابة الـ protocol بنفسك: <code>http://localhost:3020</code>.
+  إن كتبت <code>localhost:3020</code> فقط يظهر الخطأ:
+  <code>Invalid service URL format. It must start with a protocol such as https:// or tcp://</code>.
+  استخدم <code>http://</code> وليس <code>https://</code>، لأن الباك اند على 3020 يتكلم HTTP عادي بدون TLS.
+</div>
+<ul>
+  <li><code>HTTP</code> وليس HTTPS: الاتصال بين <code>cloudflared</code> والباك اند داخل نفس الحاسب. ومن المتصفح إلى Cloudflare يكون HTTPS تلقائياً.</li>
+  <li><code>localhost:3020</code> لأن <code>cloudflared</code> مثبّت على الحاسب نفسه، وليس داخل container.</li>
+  <li>Cloudflare ينشئ <code>CNAME</code> record تلقائياً في DNS الخاص بـ <code>hicoiny.com</code>.</li>
+  <li>WebSocket مدعوم تلقائياً عبر الـ tunnel.</li>
+</ul>
+<p><b>التحقق:</b> الأمر يختلف حسب الجهاز الذي تكتب فيه. اختر السطر المناسب:</p>
+<table>
+  <tr><th>أين تكتب الأمر</th><th>الأمر</th></tr>
+  <tr><td><b>Terminal على Ubuntu</b> (حاسب المدير عبر RustDesk)</td><td><code>curl -i https://whatssender-api.hicoiny.com/health</code></td></tr>
+  <tr><td><b>PowerShell على Windows</b> (حاسبك)</td><td><code>curl.exe -i https://whatssender-api.hicoiny.com/health</code></td></tr>
+  <tr><td><b>أي متصفح</b></td><td>افتح <code>https://whatssender-api.hicoiny.com/health</code></td></tr>
+</table>
+<pre><code><span class="c"># على Ubuntu (Linux): curl بدون .exe — المطلوب: 200 والنص OK</span>
+curl -i https://whatssender-api.hicoiny.com/health
+</code></pre>
+<div class="box">
+  <b class="t">لماذا <code>curl.exe</code> على Windows فقط؟</b>
+  في Windows PowerShell 5.1 كلمة <code>curl</code> وحدها هي alias لـ <code>Invoke-WebRequest</code>، فنكتب <code>curl.exe</code> لنستدعي curl الحقيقي.
+  على Linux لا توجد ملفات <code>.exe</code>، فيظهر <code>command not found</code>؛ الأمر هناك <code>curl</code> فقط.
+</div>
+<p>إن رجع <code>200</code>، انتهت المرحلة 2 ✔. إن ظهر <code>1033</code> أو <code>502</code>، راجع <a href="#trouble">حل المشاكل</a>.</p>
+
+<!-- ============================================================ -->
+<h2 id="phase3"><span class="n">6</span>المرحلة 3: الفرونت (Worker من GitHub)</h2>
+<p>بما أنك تملك الـ repo، نستخدم <b>Workers Builds</b>: Cloudflare يسحب الكود من GitHub، ويعمل build و deploy تلقائياً مع كل push على <code>main</code>.</p>
+
+<h3 id="s7"><span class="step">7</span>تجهيز الفرع <code>main</code> على GitHub <span class="where">حاسبك</span></h3>
+<p>Cloudflare يبني ما هو موجود على <code>main</code> في GitHub، وليس ما على حاسبك. تأكد أن آخر عمل مدموج:</p>
+<ol>
+  <li>افتح الـ repo على GitHub، وتأكد أن آخر PR مطلوب (مثل الـ ticket <code>z8pmx9pyrj</code>) <b>merged</b> في <code>main</code>.</li>
+  <li>تأكد أن <code>main</code> يحتوي <code>wrangler.jsonc</code> و <code>worker/index.js</code>.</li>
+  <li>اختبر الـ build محلياً على نسخة <code>main</code> قبل الربط:</li>
+</ol>
+<pre><code><span class="c"># في مجلد المشروع على حاسبك</span>
+git fetch origin
+git switch main
+git pull origin main
+npm ci
+npm run build
+<span class="c"># المطلوب: ملف واحد فقط dist/index.html</span>
+dir dist
+</code></pre>
+<div class="box warn">
+  <b class="t">قبل <code>git switch main</code></b>
+  لديك حالياً ملفات غير committed على الفرع <code>ticket/device-webhook-scheme-confirm-field-errors</code> (ملفات <code>_specs/</code>).
+  Git يحتفظ بها عند التبديل ما لم تتعارض. إن رفض التبديل، أخبرني قبل أي <code>stash</code> أو حذف.
+</div>
+
+<h3 id="s8"><span class="step">8</span>إنشاء الـ Worker من الـ GitHub repo <span class="where">الحساب الجديد</span></h3>
+<ol>
+  <li>Workers &amp; Pages ← <b>Create</b> ← <b>Import a repository</b> (أو Connect to Git).</li>
+  <li>اضغط <b>Connect GitHub</b>، وثبّت <b>Cloudflare Workers and Pages</b> GitHub app على حسابك. اختر <b>Only select repositories</b> ثم <code>go-whatsapp-ui</code>.</li>
+  <li>اختر الـ repo، ثم املأ الإعدادات كما في الجدول:</li>
+</ol>
+<table>
+  <tr><th>الإعداد</th><th>القيمة</th><th>لماذا</th></tr>
+  <tr><td>Project name</td><td><code>gowa-ui</code></td><td>يجب أن يطابق <code>"name"</code> في <code>wrangler.jsonc</code>، وإلا يفشل الـ build</td></tr>
+  <tr><td>Production branch</td><td><code>main</code></td><td>كل push على <code>main</code> = deploy جديد</td></tr>
+  <tr><td>Build command</td><td><code>npm run build</code></td><td>يُنتج <code>dist/index.html</code></td></tr>
+  <tr><td>Deploy command</td><td><code>npx wrangler deploy</code></td><td>يقرأ <code>wrangler.jsonc</code> ويرفع الـ Worker مع الـ assets</td></tr>
+  <tr><td>Root directory</td><td><code>/</code> (فارغ)</td><td>الـ npm project في جذر الـ repo</td></tr>
+  <tr><td>Build variable</td><td><code>NODE_VERSION</code> = <code>22</code></td><td>Vite 8 يحتاج Node 20.19+ أو 22.12+</td></tr>
+</table>
+<ol start="4">
+  <li>اضغط <b>Deploy</b> (أو Save and Deploy)، وتابع الـ build logs حتى تظهر <code>Success</code>.</li>
+  <li>بعد النجاح يظهر عنوان مثل <code>https://gowa-ui.&lt;subdomain&gt;.workers.dev</code>. إن فتحته الآن، سيظهر الـ dashboard بحالة <b>unreachable</b>. هذا متوقع حتى الخطوة 9.</li>
+</ol>
+<div class="box">
+  <b class="t">إن طلب Cloudflare اختيار <code>workers.dev</code> subdomain</b>
+  هذا يحدث أول مرة على أي حساب. اختر اسماً مثل <code>hicoiny</code>. لن يستخدمه أحد، لأن العنوان الرسمي سيكون <code>whatssender.hicoiny.com</code>.
+</div>
+<div class="box warn">
+  <b class="t">إن كان الـ repo مربوطاً بحسابك الشخصي أيضاً</b>
+  كل push على <code>main</code> سيبني على الحسابين معاً. هذا لا يكسر شيئاً، لكنه مربك. نفصله في الخطوة 12.
+  إن رفض GitHub ربط الـ repo بالحساب الجديد، افصله أولاً من الحساب الشخصي (الخطوة 12)، ثم أعد المحاولة.
+</div>
+
+<h3 id="s9"><span class="step">9</span>إضافة secret <code>GOWA_ORIGIN</code> <span class="where">الحساب الجديد</span></h3>
+<ol>
+  <li>Workers &amp; Pages ← <code>gowa-ui</code> ← <b>Settings</b> ← <b>Variables and Secrets</b> ← <b>Add</b>.</li>
+  <li>Type: <b>Secret</b> (مهم، وليس Text).</li>
+  <li>Variable name: <code>GOWA_ORIGIN</code></li>
+  <li>Value: <code>https://whatssender-api.hicoiny.com</code> (بدون <code>/</code> في الآخر).</li>
+  <li><b>Deploy</b>. التغيير يُطبَّق فوراً.</li>
+</ol>
+<div class="box warn">
+  <b class="t">لماذا Secret وليس Text؟</b>
+  الملف <code>wrangler.jsonc</code> فيه <code>"vars": {}</code>. لذلك كل deploy جديد من GitHub <b>يمسح</b> أي Text variable أُضيف من الـ dashboard،
+  فيرجع الـ dashboard إلى <code>503</code> بعد كل push. الـ Secrets لا تُمسح عند الـ deploy.
+</div>
+<p><b>تحقق سريع:</b> افتح <code>https://gowa-ui.&lt;subdomain&gt;.workers.dev/health</code>. المطلوب <code>200</code> والنص <code>OK</code>، وليس <code>503</code>.</p>
+
+<h3 id="s10"><span class="step">10</span>ربط <code>whatssender.hicoiny.com</code> بالـ Worker <span class="where">الحساب الجديد</span></h3>
+<ol>
+  <li>Workers &amp; Pages ← <code>gowa-ui</code> ← <b>Settings</b> ← <b>Domains &amp; Routes</b> ← <b>Add</b> ← <b>Custom Domain</b>.</li>
+  <li>اكتب <code>whatssender.hicoiny.com</code> ← <b>Add domain</b>.</li>
+  <li>Cloudflare ينشئ الـ DNS record والـ SSL certificate تلقائياً. انتظر حتى تصبح الحالة <code>Active</code>، عادة خلال دقائق.</li>
+</ol>
+<p>هذه الخطوة تنجح لأن الـ Worker و <code>hicoiny.com</code> في <b>نفس الحساب الجديد</b>.</p>
+
+<!-- ============================================================ -->
+<h2 id="phase4"><span class="n">7</span>المرحلة 4: التحقق والتنظيف</h2>
+
+<h3 id="s11"><span class="step">11</span>التحقق end-to-end <span class="where">المتصفح</span></h3>
+<table>
+  <tr><th>#</th><th>الفحص</th><th>النتيجة المطلوبة</th><th>ماذا يثبت</th></tr>
+  <tr><td>1</td><td><code>https://whatssender.hicoiny.com/health</code></td><td><code>200</code> والنص <code>OK</code>، وليس HTML</td><td>الـ Worker يصل للباك اند عبر الـ tunnel</td></tr>
+  <tr><td>2</td><td>افتح <code>https://whatssender.hicoiny.com</code> وسجّل الدخول</td><td>الـ dashboard يفتح ويقبل الدخول</td><td>الـ auth endpoints تعمل عبر <code>/api</code></td></tr>
+  <tr><td>3</td><td>DevTools (<code>F12</code>) ← Network ← فلتر <b>WS</b></td><td>الطلب <code>/api/ws</code> بحالة <code>101</code></td><td>الـ WebSocket يعمل عبر الطبقتين</td></tr>
+  <tr><td>4</td><td>صفحة جهاز ← اطلب QR code</td><td>صورة الـ QR تظهر</td><td>الـ media URLs تُعاد كتابتها على <code>/api</code></td></tr>
+  <tr><td>5</td><td>أرسل رسالة اختبار</td><td>الرسالة تصل للهاتف</td><td>كامل المسار يعمل</td></tr>
+  <tr><td>6</td><td>اعمل push بسيط على <code>main</code> (أو Retry deployment)</td><td>build جديد ينجح، والـ dashboard ما زال يعمل</td><td>الـ secret لا يُمسح مع الـ deploy</td></tr>
+</table>
+
+<h3 id="s12"><span class="step">12</span>تنظيف النسخة القديمة على حسابك الشخصي <span class="where">الحساب الشخصي</span></h3>
+<p>بدّل إلى <b>حسابك الشخصي</b> في الـ dashboard، وتأكد من اسم الحساب أعلى الصفحة قبل أي حذف.</p>
+<table>
+  <tr><th>الخيار</th><th>متى</th><th>كيف</th></tr>
+  <tr><td><b>حذفها</b> (الموصى به)</td><td>إن لم تعد تحتاجها</td><td>Workers &amp; Pages ← الـ Worker القديم ← Settings ← <b>Delete</b>. الحذف نهائي</td></tr>
+  <tr><td><b>إبقاؤها للتجربة</b></td><td>إن كنت تجرّب عليها تعديلات</td><td>افصل GitHub من Settings ← Build، ولا تضع فيها <code>GOWA_ORIGIN</code> = <code>whatssender-api.hicoiny.com</code></td></tr>
+</table>
+<p>اختيارياً: في GitHub ← Settings ← Applications ← <b>Cloudflare Workers and Pages</b>، راجع الـ repos المسموحة والحسابات المربوطة.</p>
+
+<!-- ============================================================ -->
+<h2 id="manual"><span class="n">8</span>البديل: النشر اليدوي بـ <code>wrangler</code></h2>
+<p>استخدمه فقط إن تعذّر ربط GitHub في الخطوة 8. يحل محل الخطوتين 8 و 9، ثم تكمل من الخطوة 10.</p>
+<pre><code><span class="c"># 1) wrangler على حاسبك مسجّل غالباً على حسابك الشخصي: بدّله</span>
+npx wrangler logout
+npx wrangler login      <span class="c"># اضغط Allow وأنت داخل الحساب الجديد في المتصفح</span>
+npx wrangler whoami     <span class="c"># يجب أن يظهر اسم الحساب الجديد</span>
+
+<span class="c"># 2) build ثم deploy</span>
+npm ci
+npm run build
+npx wrangler deploy
+
+<span class="c"># 3) الـ secret: أدخل https://whatssender-api.hicoiny.com</span>
+npx wrangler secret put GOWA_ORIGIN
+npx wrangler secret list
+</code></pre>
+<div class="box">
+  <b class="t">إن أظهر <code>whoami</code> أكثر من account</b>
+  حدّد الحساب الجديد في نفس نافذة PowerShell قبل الأوامر: <code>$env:CLOUDFLARE_ACCOUNT_ID = "&lt;NEW-ACCOUNT-ID&gt;"</code>.
+  الـ Account ID موجود في Workers &amp; Pages، أو في صفحة Overview لـ <code>hicoiny.com</code>.
+  وإن فتح <code>wrangler login</code> المتصفح على الحساب الشخصي، انسخ الرابط المطبوع إلى private window.
+</div>
+
+<!-- ============================================================ -->
+<h2 id="how"><span class="n">9</span>كيف يعمل الـ Worker من الداخل</h2>
+<p>الملف <code>worker/index.js</code> هو النسخة الـ production من الـ dev proxy في <code>vite.config.ts</code>، وبنفس القواعد:</p>
+<table>
+  <tr><th>الطلب إلى <code>whatssender.hicoiny.com</code></th><th>ماذا يفعل الـ Worker</th><th>يصل إلى الباك اند كـ</th></tr>
+  <tr><td><code>/api/devices</code></td><td>يحذف الـ prefix <code>/api</code> ويمرّر الطلب</td><td><code>whatssender-api.hicoiny.com/devices</code></td></tr>
+  <tr><td><code>/api/ws</code> (WebSocket)</td><td>يمرّر الـ Upgrade header كما هو</td><td><code>wss://whatssender-api.hicoiny.com/ws</code></td></tr>
+  <tr><td><code>/health</code></td><td>يمرّره كما هو</td><td><code>whatssender-api.hicoiny.com/health</code></td></tr>
+  <tr><td>أي مسار آخر</td><td>يرجع <code>dist/index.html</code></td><td>لا يصل للباك اند</td></tr>
+</table>
+<p>إن لم يُضبط <code>GOWA_ORIGIN</code>، يرجع الـ Worker <code>503</code> على <code>/api</code> و <code>/health</code>، فيظهر الـ dashboard بحالة unreachable.</p>
+
+<!-- ============================================================ -->
+<h2 id="security"><span class="n">10</span>الأمان (security notes)</h2>
+
+<div class="box bad">
+  <b class="t">لا تفتح port 3020 على الـ router</b>
+  الـ tunnel يغني عن أي port forwarding. فتح المنفذ مباشرة يعرض الخدمة <b>بدون TLS</b>، فتصبح الـ JWT وكلمات السر مكشوفة.
+</div>
+
+<div class="box warn">
+  <b class="t">العنوان <code>whatssender-api.hicoiny.com</code> عام</b>
+  أي شخص يعرف العنوان يستطيع الوصول للباك اند مباشرة دون المرور بالـ Worker. الحماية هنا هي الـ JWT وكلمات السر القوية.
+  هذا مقبول، بل مطلوب إن كانت Meta webhooks ستصل للسيرفر على نفس العنوان.
+  <ul>
+    <li><b>لا تضع</b> Cloudflare Access على هذا الـ hostname كله، فسيكسر الـ Worker والـ webhooks معاً.</li>
+    <li>التقييد الأقوى (header سري يضيفه الـ Worker) يحتاج تعديل <code>worker/index.js</code>، أي <b>ticket مستقلاً</b>.</li>
+  </ul>
+</div>
+
+<div class="box">
+  <b class="t"><code>GOWA_ORIGIN</code> يبدأ دائماً بـ <code>https://</code></b>
+  حسب ADR-012: الـ tokens تمرّ في الـ cookies والـ headers. الـ tunnel يعطيك HTTPS تلقائياً، فلا تستخدم <code>http://</code> في هذا المتغير.
+</div>
+
+<div class="box bad">
+  <b class="t">أسرار حقيقية داخل مجلد الـ repo</b>
+  الملف <code>docs/gowa-rustdesk-local-server-ar.html</code> يحتوي كلمة سر قاعدة البيانات و <code>AUTH_JWT_SECRET</code> وكلمة سر الأدمن بنص واضح.
+  هو <b>untracked</b> وغير موجود في <code>.gitignore</code>. بما أن Cloudflare سيبني من GitHub، أي <code>git add -A</code> ثم push سيكشفه.
+  انقله خارج الـ repo قبل أي commit.
+</div>
+
+<!-- ============================================================ -->
+<h2 id="trouble"><span class="n">11</span>حل المشاكل (troubleshooting)</h2>
+<table>
+  <tr><th>العَرَض</th><th>السبب المحتمل</th><th>الحل</th></tr>
+  <tr><td>الـ build يفشل بسبب name mismatch</td><td>Project name في Cloudflare لا يطابق <code>"name": "gowa-ui"</code></td><td>أعد إنشاء الـ Worker باسم <code>gowa-ui</code></td></tr>
+  <tr><td>الـ build يفشل بخطأ Node أو Vite</td><td>نسخة Node قديمة في بيئة الـ build</td><td>أضف build variable: <code>NODE_VERSION</code> = <code>22</code></td></tr>
+  <tr><td><code>/health</code> يرجع <code>503</code> مع نص <code>GOWA_ORIGIN is not set</code></td><td>الـ secret غير مضبوط، أو ضُبط على Worker آخر أو حساب آخر</td><td>نفّذ الخطوة 9 على <code>gowa-ui</code> في الحساب الجديد</td></tr>
+  <tr><td>كل شيء عمل، ثم رجع <code>503</code> بعد push</td><td>المتغير أُضيف كـ Text وليس Secret</td><td>احذفه وأضفه من جديد كـ <b>Secret</b></td></tr>
+  <tr><td><code>HTTP/2 301</code> مع <code>location: https://highcoiny.com/</code></td><td>Redirect Rule أو Page Rule على <code>hicoiny.com</code> يحوّل كل الـ subdomains قبل وصول الطلب للـ tunnel</td><td>استثنِ <code>whatssender</code> و <code>whatssender-api</code> من القاعدة (<a href="#qa7">س7</a>)</td></tr>
+  <tr><td><code>curl.exe: command not found</code> على Ubuntu</td><td><code>curl.exe</code> صيغة Windows PowerShell فقط</td><td>على Linux اكتب <code>curl -i ...</code> بدون <code>.exe</code></td></tr>
+  <tr><td><code>Invalid service URL format. It must start with a protocol...</code> عند إضافة الـ route</td><td>كُتب <code>localhost:3020</code> بدون protocol في حقل Service URL</td><td>اكتب <code>http://localhost:3020</code> (الخطوة 6)</td></tr>
+  <tr><td><code>502</code> بعد كتابة <code>https://localhost:3020</code></td><td>الباك اند لا يتكلم TLS على 3020</td><td>غيّر الـ Service URL إلى <code>http://localhost:3020</code></td></tr>
+  <tr><td>خطأ Cloudflare <code>1033</code></td><td>الـ tunnel غير متصل: <code>cloudflared</code> متوقف أو الحاسب offline</td><td>على Ubuntu: <code>systemctl status cloudflared</code> و <code>journalctl -u cloudflared -n 50</code></td></tr>
+  <tr><td>خطأ <code>502 Bad Gateway</code></td><td>الـ tunnel متصل لكن الباك اند لا يرد على <code>localhost:3020</code></td><td>على السيرفر: <code>gowa ps</code> ثم <code>curl -i http://localhost:3020/health</code></td></tr>
+  <tr><td>خطأ SSL على <code>whatssender-api</code></td><td>استُخدم اسم مستويين مثل <code>api.whatssender</code></td><td>استخدم <code>whatssender-api</code> كما في الدليل</td></tr>
+  <tr><td>Custom domain عالق على Pending</td><td>record قديم بنفس الاسم في DNS</td><td>راجع DNS ← Records لـ <code>whatssender</code></td></tr>
+  <tr><td>الـ API تعمل لكن الـ live updates لا تصل</td><td>الـ WebSocket <code>/api/ws</code> فشل</td><td>DevTools ← WS: افحص status code؛ وعلى السيرفر <code>gowa logs --tail 100 whatsapp_go</code></td></tr>
+  <tr><td>كل طلبات الـ API ترجع <code>404</code></td><td>الباك اند يعمل بـ <code>APP_BASE_PATH</code></td><td>راجع الخطوة 2 وأخبرني بالقيمة</td></tr>
+  <tr><td>الـ tunnel توقف بعد reboot</td><td>الـ service غير مفعّل</td><td><code>sudo systemctl enable --now cloudflared</code></td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="check"><span class="n">12</span>قائمة التحقق النهائية (checklist)</h2>
+<ul>
+  <li>☐ <code>hicoiny.com</code> بحالة <code>Active</code> في الحساب الجديد، ولا يوجد record قديم لـ <code>whatssender</code> أو <code>whatssender-api</code>.</li>
+  <li>☐ <code>curl -i http://localhost:3020/health</code> على السيرفر يرجع <code>200</code>، و <code>APP_BASE_PATH</code> فارغ.</li>
+  <li>☐ <code>systemctl is-enabled cloudflared</code> ترجع <code>enabled</code>، و <code>is-active</code> ترجع <code>active</code>.</li>
+  <li>☐ الـ tunnel <code>whatssender</code> بحالة <b>HEALTHY</b>.</li>
+  <li>☐ <code>https://whatssender-api.hicoiny.com/health</code> يرجع <code>200</code>.</li>
+  <li>☐ الـ Worker <code>gowa-ui</code> في <b>الحساب الجديد</b>، مربوط بـ GitHub على <code>main</code>، وآخر build ناجح.</li>
+  <li>☐ <code>GOWA_ORIGIN</code> مضاف كـ <b>Secret</b> بقيمة <code>https://whatssender-api.hicoiny.com</code>.</li>
+  <li>☐ <code>whatssender.hicoiny.com</code> مربوط بالـ Worker وبحالة <code>Active</code>.</li>
+  <li>☐ الدخول ناجح، و <code>/api/ws</code> بحالة <code>101</code>، و QR يظهر، ورسالة اختبار وصلت.</li>
+  <li>☐ push جديد على <code>main</code> نجح، والـ dashboard ما زال يعمل بعده.</li>
+  <li>☐ النسخة على الحساب الشخصي محذوفة، أو مفصولة عن GitHub وبدون عنوان الـ production.</li>
+  <li>☐ port <code>3020</code> غير مفتوح على الـ router، والـ tunnel token محفوظ في مكان آمن فقط.</li>
+  <li>☐ ملف الأسرار <code>docs/gowa-rustdesk-local-server-ar.html</code> نُقل خارج الـ repo.</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="qa"><span class="n">13</span>أسئلة وأجوبة (Q&amp;A)</h2>
+<p>يُضاف هنا كل سؤال جديد مع جوابه، بالترتيب، مع التاريخ. الأسئلة القديمة تبقى كما هي للمراجعة؛ <b>القيم النهائية المعتمدة في س4</b> وفي أقسام الدليل أعلاه.</p>
+
+<div class="qa">
+  <p class="q">س1: الباك اند يعمل على الحاسب البعيد على <code>localhost:3020</code>. كيف أرفع الـ frontend على Cloudflare وأفتح tunnel مع الباك اند؟ <span class="tag">2026-12-08</span></p>
+  <p><b>بعد مراجعة دليل الباك اند والـ repo:</b> الفرونت جاهز للنشر، ولا يحتاج أي تعديل على الكود.
+  الـ repo فيه أصلاً Cloudflare Worker (<code>wrangler.jsonc</code> + <code>worker/index.js</code>) يمرّر <code>/api/*</code> و <code>/health</code> إلى المتغير <code>GOWA_ORIGIN</code>.</p>
+  <p>الخطة: tunnel من Ubuntu يعطي الباك اند عنوان HTTPS، ثم نشر الـ Worker، ثم ضبط <code>GOWA_ORIGIN</code> كـ <b>secret</b> بهذا العنوان، ثم custom domain والتحقق.</p>
+  <p>أهم الملاحظات: الـ named tunnel يحتاج domain على Cloudflare؛ و <code>GOWA_ORIGIN</code> يكون secret لأن الـ deploy يمسح الـ plain vars؛ ولا تفتح port <code>3020</code> على الـ router.</p>
+</div>
+
+<div class="qa">
+  <p class="q">س2: ولّد ملف HTML لأفهم الخطوات وأمشي بالمهمة، واحفظ فيه كل سؤال وجوابه لأراجعه. <span class="tag">2026-12-08</span></p>
+  <p>تم: هذا الملف هو <code>docs/gowa-cloudflare-deploy-ar.html</code>، مرتب خطوة خطوة. كل سؤال جديد عن هذه المهمة يُجاب عنه ويُضاف هنا مع التاريخ،
+  وإن غيّر الجواب خطوة ما، يُحدَّث القسم المعني أيضاً. الملف <b>لا يحتوي أي secrets</b>.</p>
+</div>
+
+<div class="qa">
+  <p class="q">س3: عندي عدة domains على حساب Cloudflare جديد، لكن المشروع مرفوع على حسابي الشخصي. المطلوب رفعه على الحساب الجديد وربطه بالباك اند عبر tunnel. <span class="tag">2026-12-08</span></p>
+  <p><b>هذا يغيّر الخطة:</b> الـ tunnel hostname والـ Worker custom domain يجب أن يكونا في نفس الـ account الذي يملك الـ domain.
+  لذلك <b>نبني كل شيء على الحساب الجديد</b>: الـ tunnel، والـ Worker، والـ custom domain. الكود لا يتغيّر؛ الذي يتغيّر هو الحساب الذي ننشر عليه.</p>
+  <p>أُضيفت خطوة تبديل <code>wrangler</code> إلى الحساب الجديد، وخطوة أخيرة لتنظيف النسخة على الحساب الشخصي.</p>
+</div>
+
+<div class="qa">
+  <p class="q">س4: أنا أملك الـ repo فأستطيع ربطه بـ Cloudflare. اسم المشروع <code>whatssender</code> (اضبطه ليناسب الـ subdomain)، والـ domain الذي سأستخدمه <code>hicoiny.com</code> (موجود و Active). عدّل الخطوات كاملة من الخطوة الأولى. <span class="tag">2026-12-08</span></p>
+  <p><b>أُعيدت كتابة الدليل كاملاً</b> بخطة من 12 خطوة في 4 مراحل، وبالقيم الفعلية:</p>
+  <table>
+    <tr><th>العنصر</th><th>القيمة</th></tr>
+    <tr><td>الـ dashboard</td><td><code>https://whatssender.hicoiny.com</code></td></tr>
+    <tr><td>الباك اند (tunnel)</td><td><code>https://whatssender-api.hicoiny.com</code> ← <code>localhost:3020</code></td></tr>
+    <tr><td>اسم الـ tunnel</td><td><code>whatssender</code></td></tr>
+    <tr><td>اسم الـ Worker</td><td><code>gowa-ui</code> (داخلي)</td></tr>
+  </table>
+  <p><b>ما الذي تغيّر:</b></p>
+  <ul>
+    <li><b>النشر من GitHub (Workers Builds)</b> بدل النشر اليدوي، لأنك تملك الـ repo: كل push على <code>main</code> = deploy تلقائي (الخطوتان 7 و 8). النشر اليدوي بقي كبديل في القسم 8.</li>
+    <li><b>الـ secret من الـ dashboard</b> كـ <b>Secret</b> وليس Text، كي لا يُمسح مع كل build (الخطوة 9).</li>
+    <li><b>الـ subdomain للباك اند</b> هو <code>whatssender-api</code> بشرطة، لأن <code>api.whatssender</code> مستويان ولا تغطيه شهادة SSL المجانية.</li>
+    <li><b>اسم الـ Worker يبقى <code>gowa-ui</code></b>: لا يراه أحد، ونشر GitHub يفشل إن اختلف عن <code>wrangler.jsonc</code>. تغييره إلى <code>whatssender</code> ممكن عبر ticket صغير.</li>
+  </ul>
+</div>
+
+<div class="qa">
+  <p class="q">س5: عند إضافة published application في الـ tunnel وكتابة <code>localhost:3020</code> يظهر الخطأ: <code>Invalid service URL format. It must start with a protocol such as https:// or tcp://, and tcp:// also needs a port</code>. <span class="tag">2026-12-08</span></p>
+  <p><b>السبب:</b> واجهة Cloudflare الجديدة (Published application routes) دمجت قائمة <b>Type</b> وحقل <b>URL</b> في حقل واحد اسمه <b>Service URL</b>،
+  فلم يعد الـ protocol يُختار من قائمة؛ يجب كتابته داخل الحقل نفسه.</p>
+  <p><b>الحل:</b> اكتب في Service URL القيمة:</p>
+  <pre><code>http://localhost:3020</code></pre>
+  <ul>
+    <li><code>http://</code> وليس <code>https://</code>: الباك اند داخل Docker يستمع HTTP عادي بدون TLS، و <code>https://</code> سيعطي <code>502</code>.</li>
+    <li>الاتصال من المتصفح إلى <code>whatssender-api.hicoiny.com</code> يبقى HTTPS، لأن Cloudflare يتولى الـ TLS على الـ edge.</li>
+    <li>باقي الحقول كما هي: Subdomain <code>whatssender-api</code>، Domain <code>hicoiny.com</code>، Path فارغ.</li>
+  </ul>
+  <p>بعد الحفظ، تحقق بـ <code>curl.exe -i https://whatssender-api.hicoiny.com/health</code>. المطلوب <code>200</code>. تم تحديث الخطوة 6 وجدول حل المشاكل.</p>
+</div>
+
+<div class="qa">
+  <p class="q">س6: فتحت Cloudflare من متصفح حاسبي الشخصي، ونفّذت أمر التحقق بعد إضافة الـ route في Terminal حاسب المدير عبر RustDesk، فظهر <code>command not found</code> للأمر <code>curl.exe -i https://whatssender-api.hicoiny.com/health</code>. <span class="tag">2026-12-08</span></p>
+  <p><b>السبب:</b> الأمر <code>curl.exe</code> كتبته لـ <b>PowerShell على Windows</b> (حاسبك). حاسب المدير <b>Ubuntu Linux</b>، ولا توجد فيه ملفات <code>.exe</code>، فاسم الأمر هناك <code>curl</code> فقط.
+  الإعداد نفسه سليم؛ المشكلة في صيغة الأمر فقط.</p>
+  <p><b>على Ubuntu (Terminal حاسب المدير):</b></p>
+  <pre><code><span class="c"># 1) الباك اند محلياً — يجب أن يعمل أولاً</span>
+curl -i http://localhost:3020/health
+
+<span class="c"># 2) نفس الطلب عبر الـ tunnel من الإنترنت</span>
+curl -i https://whatssender-api.hicoiny.com/health</code></pre>
+  <p><b>أو من حاسبك:</b> PowerShell ← <code>curl.exe -i https://whatssender-api.hicoiny.com/health</code>، أو افتح الرابط في المتصفح مباشرة.</p>
+  <p><b>قراءة النتيجة:</b></p>
+  <table>
+    <tr><th>النتيجة</th><th>المعنى</th><th>الخطوة التالية</th></tr>
+    <tr><td>الأمران يرجعان <code>200</code></td><td>الـ tunnel يعمل ✔</td><td>انتقل إلى الخطوة 7</td></tr>
+    <tr><td>الأول <code>200</code> والثاني <code>1033</code></td><td><code>cloudflared</code> غير متصل</td><td><code>systemctl status cloudflared</code></td></tr>
+    <tr><td>الأول <code>200</code> والثاني <code>502</code></td><td>الـ Service URL خطأ (مثل <code>https://</code>)</td><td>صحّحه إلى <code>http://localhost:3020</code></td></tr>
+    <tr><td>الثاني <code>Could not resolve host</code></td><td>الـ DNS record لم ينتشر بعد، أو الـ route لم يُحفظ</td><td>انتظر دقيقة، وراجع DNS ← Records لـ <code>whatssender-api</code></td></tr>
+    <tr><td>الأول نفسه يفشل</td><td>الباك اند متوقف</td><td><code>gowa ps</code> و <code>gowa logs --tail 100 whatsapp_go</code></td></tr>
+  </table>
+  <p>تم تحديث الخطوة 6 بجدول يوضح الأمر الصحيح لكل جهاز، وأُضيف سطر في جدول حل المشاكل.</p>
+</div>
+
+<div class="qa" id="qa7">
+  <p class="q">س7: نفّذت <code>curl -i https://whatssender-api.hicoiny.com/health</code> على Ubuntu، فرجع <code>HTTP/2 301</code> مع <code>location: https://highcoiny.com/</code>. <span class="tag">2026-12-08</span></p>
+
+  <p><b>قراءة الـ output:</b></p>
+  <table>
+    <tr><th>السطر</th><th>المعنى</th></tr>
+    <tr><td><code>server: cloudflare</code> وصفحة <code>301</code> من cloudflare</td><td>الرد جاء من <b>Cloudflare edge</b> نفسه، والطلب <b>لم يصل للـ tunnel</b> ولا للباك اند</td></tr>
+    <tr><td><code>location: https://highcoiny.com/</code></td><td>توجد قاعدة redirect تحوّل <code>hicoiny.com</code> (بدون g) إلى الـ domain الأساسي <code>highcoiny.com</code> (مع g)</td></tr>
+    <tr><td>الـ path اختفى (<code>/</code> بدل <code>/health</code>)</td><td>القاعدة تحوّل كل شيء إلى الصفحة الرئيسية</td></tr>
+    <tr><td>الـ DNS اشتغل (لا يوجد <code>Could not resolve host</code>)</td><td>الـ route والـ DNS record موجودان؛ المشكلة فقط في الـ redirect</td></tr>
+  </table>
+
+  <p><b>الخلاصة:</b> <code>hicoiny.com</code> يبدو domain بديلاً (typo domain) يحوّل زواره إلى الموقع الأساسي <code>highcoiny.com</code>.
+  القاعدة تشمل <b>كل الـ subdomains</b>، ومنها <code>whatssender-api</code>، وهي تُنفَّذ على الـ edge <b>قبل</b> الـ tunnel. الـ tunnel نفسه غالباً سليم.</p>
+
+  <div class="box warn">
+    <b class="t">أولاً: قرار مطلوب منك</b>
+    <ul>
+      <li><b>الخيار A (الموصى به):</b> نُبقي <code>hicoiny.com</code>، ونعدّل قاعدة الـ redirect كي تستثني <code>whatssender</code> و <code>whatssender-api</code> فقط. تحويل باقي الزوار إلى <code>highcoiny.com</code> يبقى كما هو.</li>
+      <li><b>الخيار B:</b> نستخدم الـ domain الأساسي <code>highcoiny.com</code> بدلاً منه (بشرط أن يكون على نفس الحساب الجديد)، ونغيّر كل الأسماء في الدليل إلى <code>whatssender.highcoiny.com</code> و <code>whatssender-api.highcoiny.com</code>.</li>
+    </ul>
+    القاعدة قد تكون مستخدمة لأغراض تسويقية، فتأكد من صاحب القرار قبل تعديلها.
+  </div>
+
+  <p><b>الخيار A: كيف تجد القاعدة وتعدّلها</b> (Dashboard ← الحساب الجديد ← <code>hicoiny.com</code>). ابحث في هذه الأماكن بالترتيب:</p>
+  <table>
+    <tr><th>المكان</th><th>شكل القاعدة غالباً</th><th>التعديل</th></tr>
+    <tr><td><b>Rules ← Redirect Rules</b> (Single Redirects)</td><td>شرط مثل <code>All incoming requests</code> أو <code>http.host contains "hicoiny.com"</code>، والهدف <code>https://highcoiny.com/</code></td><td>اضغط <b>Edit</b> ← <b>Edit expression</b> وضع الشرط أدناه</td></tr>
+    <tr><td><b>Rules ← Page Rules</b></td><td>URL مثل <code>*hicoiny.com/*</code> مع Forwarding URL <code>301</code></td><td>غيّر الـ URL إلى <code>hicoiny.com/*</code>، وأضف قاعدة ثانية لـ <code>www.hicoiny.com/*</code> إن احتجت. بدون نجمة في البداية لا تُشمل الـ subdomains</td></tr>
+    <tr><td><b>Bulk Redirects</b> (على مستوى الحساب: Account Home ← Bulk Redirects)</td><td>Source <code>hicoiny.com</code> مع خيار <b>Include subdomains</b> مفعّل</td><td>ألغِ تفعيل <b>Include subdomains</b></td></tr>
+  </table>
+
+  <p><b>الشرط الجديد لـ Redirect Rule</b> (يحوّل الـ domain الرئيسي و <code>www</code> فقط، ولا يلمس أي subdomain آخر):</p>
+  <pre><code>(http.host in {"hicoiny.com" "www.hicoiny.com"})</code></pre>
+  <p>أو، إن أردت إبقاء القاعدة واسعة مع استثناء مشروعنا فقط:</p>
+  <pre><code>(http.host ne "whatssender.hicoiny.com" and http.host ne "whatssender-api.hicoiny.com")</code></pre>
+  <p>الشرط الأول أنظف: أي subdomain جديد مستقبلاً لن يتأثر بالـ redirect.</p>
+
+  <p><b>بعد الحفظ، تحقق على Ubuntu:</b></p>
+  <pre><code><span class="c"># المطلوب الآن: HTTP/2 200 والنص OK</span>
+curl -i https://whatssender-api.hicoiny.com/health
+
+<span class="c"># والـ redirect الأصلي ما زال يعمل للـ domain الرئيسي: المطلوب 301</span>
+curl -sI https://hicoiny.com/ | head -3</code></pre>
+  <p>إن بقي <code>301</code> بعد دقيقة، فهناك قاعدة ثانية في مكان آخر من الجدول؛ أرسل لي لقطة لصفحة <b>Rules ← Overview</b>.</p>
+  <p>تم أيضاً: إضافة فحص قواعد الـ redirect إلى الخطوة 1، وسطر في جدول حل المشاكل.</p>
+</div>
+
+<div class="qa">
+  <p class="q">س8: بعد تعديل الـ redirect نفّذت <code>curl -i https://whatssender-api.hicoiny.com/health</code> على Ubuntu، فرجع <code>HTTP/2 200</code> و <code>content-type: text/plain</code> والنص <code>OK</code>. <span class="tag">2026-12-08</span></p>
+  <p><b>النتيجة: المرحلة 2 (الـ Tunnel) اكتملت ✔</b></p>
+  <table>
+    <tr><th>السطر</th><th>المعنى</th></tr>
+    <tr><td><code>HTTP/2 200</code></td><td>الطلب عبر الإنترنت وصل إلى Cloudflare، ثم الـ tunnel، ثم <code>cloudflared</code>، ثم الباك اند على <code>localhost:3020</code>، ورجع بنجاح</td></tr>
+    <tr><td>النص <code>OK</code> و <code>text/plain</code></td><td>هذا رد الباك اند الحقيقي على <code>/health</code>، وليس صفحة من Cloudflare</td></tr>
+    <tr><td>لا يوجد <code>location</code></td><td>الـ redirect لم يعد يلمس <code>whatssender-api</code> ✔</td></tr>
+    <tr><td><code>cf-cache-status: DYNAMIC</code></td><td>Cloudflare لا يعمل cache لهذا الطلب، وهذا الصحيح لـ API</td></tr>
+  </table>
+  <div class="box ok">
+    <b class="t">الـ dashboard سيقبل هذا الرد</b>
+    دالة <code>probeHealth</code> في الفرونت تعتبر الخدمة <b>connected</b> عند <code>200</code> بأي <code>content-type</code> غير <code>text/html</code>.
+    الرد <code>text/plain</code> + <code>OK</code> يطابق ذلك. تم تصحيح عبارة "200 مع JSON" في الدليل إلى "200 والنص OK".
+  </div>
+  <p><b>تأكد سريعاً</b> أن تحويل الـ domain الرئيسي ما زال يعمل (المطلوب <code>301</code>):</p>
+  <pre><code>curl -sI https://hicoiny.com/ | head -3</code></pre>
+  <p><b>الخطوة التالية: المرحلة 3، الخطوة 7</b>، على حاسبك: تجهيز الفرع <code>main</code> على GitHub واختبار <code>npm run build</code>، ثم الخطوة 8: إنشاء الـ Worker من الـ repo في الحساب الجديد.</p>
+</div>
+
+</div>
+<script>
+document.querySelectorAll('pre').forEach(function(pre){
+  var b=document.createElement('button');b.className='copy';b.textContent='نسخ';
+  b.onclick=function(){
+    var c=pre.querySelector('code').cloneNode(true);
+    c.querySelectorAll('.c').forEach(function(x){x.remove()});
+    var t=c.textContent.replace(/\n{3,}/g,'\n\n').trim();
+    navigator.clipboard.writeText(t).then(function(){b.textContent='تم النسخ ✓';setTimeout(function(){b.textContent='نسخ'},1500)});
+  };
+  pre.appendChild(b);
+});
+</script>
+</body>
+</html>

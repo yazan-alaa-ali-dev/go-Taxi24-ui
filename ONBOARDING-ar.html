@@ -1,0 +1,568 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>gowa-ui — دليل المهندس الجديد</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#0d1117; --bg-soft:#141a22; --card:#161c24; --line:#232c38;
+    --fg:#e6edf3; --fg-dim:#a9b6c5; --fg-mute:#7d8da1;
+    --accent:#4cc38a; --accent-2:#5aa9f7; --warn:#f0a35e; --danger:#f2777a;
+    --code-bg:#0b0f14;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--bg); color:var(--fg);
+    font-family:"IBM Plex Sans Arabic","Noto Naskh Arabic","Cairo","Segoe UI",system-ui,serif;
+    font-size:17px; line-height:2.05; letter-spacing:.1px;
+  }
+  .wrap{max-width:1020px; margin:0 auto; padding:56px 22px 120px}
+  header.hero{border-bottom:1px solid var(--line); padding-bottom:28px; margin-bottom:12px}
+  h1{font-size:2.05rem; line-height:1.7; margin:0 0 10px; font-weight:700}
+  h2{font-size:1.42rem; margin:54px 0 14px; padding-top:14px; border-top:1px solid var(--line); font-weight:700; color:#fff}
+  h3{font-size:1.13rem; margin:30px 0 10px; font-weight:600; color:var(--accent-2)}
+  p{margin:0 0 14px; color:var(--fg-dim)}
+  strong{color:var(--fg); font-weight:600}
+  a{color:var(--accent-2); text-decoration:none; border-bottom:1px dotted #37506e}
+  a:hover{border-bottom-style:solid}
+  ul,ol{margin:0 0 16px; padding-inline-start:26px; color:var(--fg-dim)}
+  li{margin-bottom:9px}
+  code{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace; font-size:.86em;
+       background:#1b2430; color:#9fd8bd; padding:2px 6px; border-radius:5px; direction:ltr; display:inline-block}
+  pre{direction:ltr; text-align:left; background:var(--code-bg); border:1px solid var(--line);
+      border-radius:12px; padding:16px 18px; overflow-x:auto; line-height:1.75; margin:0 0 18px}
+  pre code{background:none; padding:0; color:#cfe3f5; font-size:.85rem}
+  .lede{font-size:1.08rem; color:var(--fg)}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px 22px; margin:0 0 18px}
+  .grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:14px; margin-bottom:18px}
+  .note{border-inline-start:4px solid var(--accent); background:#12241c; border-radius:10px; padding:14px 18px; margin:0 0 18px}
+  .warn{border-inline-start:4px solid var(--warn); background:#241d12; border-radius:10px; padding:14px 18px; margin:0 0 18px}
+  .danger{border-inline-start:4px solid var(--danger); background:#241416; border-radius:10px; padding:14px 18px; margin:0 0 18px}
+  table{width:100%; border-collapse:collapse; margin:0 0 20px; font-size:.95rem}
+  th,td{border:1px solid var(--line); padding:10px 12px; text-align:right; vertical-align:top}
+  th{background:var(--bg-soft); color:#fff; font-weight:600}
+  td code{font-size:.82em}
+  .toc{background:var(--bg-soft); border:1px solid var(--line); border-radius:14px; padding:18px 24px; margin:26px 0 8px}
+  .toc ol{columns:2; column-gap:34px; margin:0; padding-inline-start:22px}
+  .toc li{margin-bottom:6px}
+  .tag{display:inline-block; font-size:.72rem; padding:3px 9px; border-radius:999px;
+       background:#1b2b3a; color:#8ec5ff; border:1px solid #2b415a; margin-inline-start:6px; direction:ltr}
+  .muted{color:var(--fg-mute); font-size:.9rem}
+  .flow{font-family:"JetBrains Mono",monospace; direction:ltr; text-align:left; font-size:.83rem;
+        background:var(--code-bg); border:1px solid var(--line); border-radius:12px; padding:18px; overflow-x:auto; color:#b8cee2}
+  hr{border:0; border-top:1px solid var(--line); margin:34px 0}
+  @media(max-width:700px){ .toc ol{columns:1} body{font-size:16px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <h1>gowa-ui — دليل المهندس الجديد <span class="tag">React 19 + TypeScript</span></h1>
+  <p class="lede">
+    هذا الملف يشرح لك — كأنك انضممت اليوم — ما هو هذا المشروع، وما وظيفته،
+    وما الواجهات <strong>screens</strong> التي يقدّمها، وكيف يُكتب الكود فيه،
+    وكيف تبدأ أول <code>pull request</code> دون أن تكسر شيئاً.
+  </p>
+  <p class="muted">مُولَّد من قراءة الشيفرة الفعلية: <code>src/</code>، <code>AGENTS.md</code>،
+    <code>README.md</code>، <code>CLAUDE.md</code> — بتاريخ 2026-09-19.</p>
+</header>
+
+<nav class="toc">
+  <ol>
+    <li><a href="#s1">ما هذا المشروع بالضبط</a></li>
+    <li><a href="#s2">الفكرة المعمارية: ملف واحد</a></li>
+    <li><a href="#s3">التقنيات المستخدمة — the stack</a></li>
+    <li><a href="#s4">كيف يتكلم مع الـ backend</a></li>
+    <li><a href="#s5">الهوية والصلاحيات — auth &amp; RBAC</a></li>
+    <li><a href="#s6">الواجهات — كل شاشة ووظيفتها</a></li>
+    <li><a href="#s7">خريطة الكود — طبقات المشروع</a></li>
+    <li><a href="#s8">مسار طلب كامل — end to end</a></li>
+    <li><a href="#s9">الحالة: server state مقابل client state</a></li>
+    <li><a href="#s10">الـ WebSocket والأحداث الحية</a></li>
+    <li><a href="#s11">القواعد الحمراء — لا تكسرها</a></li>
+    <li><a href="#s12">كيف تشغّل المشروع محلياً</a></li>
+    <li><a href="#s13">نظام العمل الإلزامي — the workflow</a></li>
+    <li><a href="#s14">خطة أول أسبوع لك</a></li>
+  </ol>
+</nav>
+
+<h2 id="s1">1 · ما هذا المشروع بالضبط</h2>
+
+<p>
+  <code>gowa-ui</code> هو <strong>لوحة تحكم ويب</strong> — single page application —
+  لخادم <strong>GOWA</strong>
+  (<a href="https://github.com/aldinokemal/go-whatsapp-web-multidevice">go-whatsapp-web-multidevice</a>):
+  خادم مكتوب بلغة Go يتيح ربط أرقام WhatsApp والتحكم بها عبر REST API.
+</p>
+
+<div class="note">
+  <strong>النقطة الأهم:</strong> هذا المشروع <strong>لا يملك قاعدة بيانات</strong> ولا
+  backend خاصاً به. هو <em>pure client</em> بالكامل: كل زر تضغطه يتحوّل إلى
+  <code>HTTP request</code> نحو GOWA، وكل بيانات تراها على الشاشة مصدرها
+  <code>REST response</code> أو <code>WebSocket event</code>. لا يُخزَّن شيء عندنا
+  سوى تفضيلات واجهة صغيرة في <code>localStorage</code>.
+</div>
+
+<h3>ما الذي يستطيع المستخدم فعله عبره؟</h3>
+<ul>
+  <li>ربط أرقام WhatsApp وإدارتها — devices management — عبر <code>QR code</code> أو <code>pair code</code>.</li>
+  <li>إرسال كل أنواع الرسائل: نص، صورة، ملف، فيديو، ملصق، صوت، جهة اتصال، موقع، استطلاع، رابط.</li>
+  <li>التصرّف برسالة قائمة: حذف، تراجع <code>revoke</code>، تفاعل، تعديل، تعليم كمقروءة، تمييز بنجمة، تحويل.</li>
+  <li>إدارة المجموعات: إنشاء، انضمام برابط، أعضاء، ترقية وتنزيل admin، روابط دعوة، إعدادات.</li>
+  <li>قراءة المحادثات المخزّنة <code>chats</code> ومعاينة الرسائل والوسائط والنصوص الصوتية.</li>
+  <li>إدارة الحساب: الصورة، الاسم الظاهر، الخصوصية، جهات الاتصال، القنوات <code>newsletters</code>.</li>
+  <li>طبقة إدارية أحدث: <strong>accounts</strong> (عملاء) و<strong>users</strong> (هويات دخول) وصلاحيات.</li>
+</ul>
+
+<h2 id="s2">2 · الفكرة المعمارية: ملف HTML واحد</h2>
+
+<p>
+  هذه أغرب خاصية في المشروع وأهم ما يجب أن تفهمه قبل أن تكتب سطراً واحداً.
+  البناء عبر <code>vite-plugin-singlefile</code> يُخرج <strong>ملفاً واحداً فقط</strong>:
+  <code>dist/index.html</code> — كل الـ JavaScript والـ CSS والخطوط والصور
+  مُضمَّنة داخله (inlined / base64). صفر external requests.
+</p>
+
+<div class="flow">source (src/**)  --&gt;  vite build  --&gt;  dist/index.html   (ONE file, ~single chunk)
+         |
+         +--&gt;  git tag v*  --&gt;  GitHub release asset: "gowa-ui.html"
+                                        |
+                          GOWA backend downloads releases/latest,
+                          verifies .sha256, caches it, serves it at  /</div>
+
+<p>
+  أي أن الـ backend نفسه ينزّل واجهتك ويقدّمها للمستخدم. لذلك اسم الـ asset
+  <code>gowa-ui.html</code> عقد ملزِم — لا يُعاد تسميته أبداً. و<code>CI</code>
+  يتحقق أن مجلد <code>dist/</code> يحتوي ملفاً واحداً لا أكثر.
+</p>
+
+<div class="danger">
+  <strong>ما ينتج عن هذا القيد مباشرةً:</strong> ممنوع <code>dynamic import()</code>،
+  ممنوع <code>React.lazy</code> (لأن code splitting يكسر الملف الواحد)،
+  ممنوع أي <code>CDN script</code> أو خط بعيد أو صورة remote، وممنوع
+  <code>BrowserRouter</code> — نستخدم <code>HashRouter</code> فقط لأنه يعمل تحت أي
+  mount path وحتى من <code>file://</code>.
+</div>
+
+<h2 id="s3">3 · التقنيات المستخدمة — the stack</h2>
+
+<table>
+  <thead><tr><th>الطبقة</th><th>الأداة</th><th>لماذا / أين</th></tr></thead>
+  <tbody>
+    <tr><td>الإطار</td><td><code>React 19</code> + <code>TypeScript</code></td><td>مكوّنات دوال فقط، لا class components</td></tr>
+    <tr><td>البناء</td><td><code>Vite 8</code> + <code>vite-plugin-singlefile</code></td><td><code>vite.config.ts</code> — ملف deployment runtime</td></tr>
+    <tr><td>التنسيق</td><td><code>Tailwind CSS 4</code> + <code>shadcn/ui</code></td><td>utility classes عبر <code>cn()</code>، لا CSS modules</td></tr>
+    <tr><td>المكوّنات الأساسية</td><td><code>radix-ui</code>, <code>lucide-react</code></td><td>داخل <code>src/components/ui/</code> (مولّدة)</td></tr>
+    <tr><td>حالة الخادم</td><td><code>TanStack Query v5</code></td><td>كل <code>fetch</code> و<code>cache</code> و<code>invalidation</code></td></tr>
+    <tr><td>حالة العميل</td><td><code>zustand</code></td><td><code>src/stores/</code> — اختيار الجهاز، الجلسة</td></tr>
+    <tr><td>التوجيه</td><td><code>react-router-dom v7</code></td><td><code>HashRouter</code> حصراً</td></tr>
+    <tr><td>الشبكة</td><td><code>axios</code> + <code>WebSocket</code></td><td><code>src/lib/http.ts</code>، <code>src/lib/ws.ts</code></td></tr>
+    <tr><td>الإشعارات</td><td><code>sonner</code> toasts</td><td>كل خطأ يظهر كـ toast</td></tr>
+    <tr><td>الاختبار</td><td><code>vitest</code></td><td>ملفات <code>*.test.ts</code> بجانب الكود</td></tr>
+  </tbody>
+</table>
+
+<div class="note">
+  <strong>سؤال يتكرر:</strong> لا، هذا <em>ليس</em> <code>Next.js</code>. لا يوجد server
+  rendering ولا API routes ولا file-system routing — إنه <code>Vite SPA</code> خالص،
+  والتوجيه يُعلَن يدوياً في جدول <code>&lt;Routes&gt;</code> داخل <code>src/App.tsx</code>.
+</div>
+
+<h2 id="s4">4 · كيف يتكلم مع الـ backend</h2>
+
+<p>
+  القاعدة الذهبية: <strong>كل الطلبات same-origin</strong>. الواجهة لا تعرف عنوان الخادم،
+  ولا يوجد حقل «Server URL» في الشاشة، ولا يُخزَّن عنوان في المتصفح. كل شيء يخرج
+  عبر بادئة نسبية واحدة معرّفة في <code>src/lib/url.ts</code>:
+</p>
+
+<pre><code>export const API_PREFIX = '/api'      // every REST call goes here
+export const HEALTH_PATH = '/health'  // the one exception, unprefixed</code></pre>
+
+<p>
+  لذلك <strong>ما يقدّم هذه الصفحة يجب أن يوجّه الـ API أيضاً</strong> — إما GOWA نفسه،
+  أو <code>reverse proxy</code> أمامه. وفي بيئة التطوير يقوم بهذا الدور
+  <code>vite dev proxy</code> المعرّف في <code>vite.config.ts</code>:
+</p>
+
+<div class="flow">browser  ──  /api/send/message   ──&gt;  vite proxy (strip "/api")  ──&gt;  http://localhost:3000/send/message
+browser  ──  /health             ──&gt;  vite proxy (as-is)         ──&gt;  http://localhost:3000/health
+browser  ──  /api/ws  (upgrade)  ──&gt;  vite proxy (ws: true)      ──&gt;  ws://localhost:3000/ws</div>
+
+<h3>شكل كل استجابة — the envelope</h3>
+<p>
+  كل رد من GOWA يأتي بالغلاف نفسه، ويُفكّ حصراً عبر <code>results()</code> /
+  <code>envelope()</code> من <code>src/lib/http.ts</code>، لا يدوياً:
+</p>
+<pre><code>{ "code": "SUCCESS", "message": "...", "results": { /* payload */ } }</code></pre>
+
+<h3>ما يضيفه الـ interceptors تلقائياً</h3>
+<ul>
+  <li><code>baseURL = /api</code> على كل طلب.</li>
+  <li><code>Authorization: Bearer &lt;access_token&gt;</code> — من <code>useAuth</code> store.</li>
+  <li><code>X-Device-Id</code> — الجهاز المختار حالياً، مُرمَّز <code>URL-encoded</code>.</li>
+  <li>معالجة <code>401</code>: محاولة <code>refresh</code> واحدة فقط، ثم إنهاء الجلسة كاملة.</li>
+</ul>
+
+<div class="warn">
+  ثلاثة مسارات عامة لا تحمل أي credential عمداً:
+  <code>/auth/login</code>، <code>/auth/refresh</code>، <code>/auth/logout</code> —
+  لأن تسجيل الدخول يجب أن ينجح حتى مع token تالف. و<code>probeHealth</code> في
+  <code>src/stores/connection.ts</code> هو الاستثناء الوحيد الذي يتجاوز الـ interceptors.
+</div>
+
+<h2 id="s5">5 · الهوية والصلاحيات — auth &amp; RBAC</h2>
+
+<p>
+  هذه أحدث طبقة في المشروع وأكثرها حساسية. الدخول بـ <code>username + password</code>
+  عبر <code>POST /auth/login</code>، والنتيجة زوج <code>access_token</code> +
+  <code>refresh_token</code> يُدار في <code>src/stores/auth.ts</code>، مع تجديد استباقي
+  عبر <code>src/lib/session-refresh.ts</code>.
+</p>
+
+<h3>ثلاث بوابات مرتّبة</h3>
+<div class="flow">&lt;RequireSession&gt;        — is there a live session?      (src/components/layout/require-session.tsx)
+   └── &lt;AppShell&gt;       — sidebar, device switcher, ws badge
+        └── &lt;RequirePermission&gt;  — may this principal open this surface?
+             └── Page</div>
+
+<h3>الصلاحيات لا الأدوار</h3>
+<p>
+  الكتالوج كامل في <code>src/lib/permissions.ts</code> كـ union مغلق — أي صلاحية غير
+  معرّفة <strong>لا تُصرّف</strong> (compile error). أمثلة:
+  <code>chats.read</code>، <code>messages.send</code>، <code>devices.pair</code>،
+  <code>groups.write</code>، <code>accounts.manage</code>، <code>users.manage</code>،
+  <code>accounts.manage.all</code>.
+</p>
+
+<div class="danger">
+  <strong>قاعدتان تكسران المنتج إن خُولفتا:</strong><br />
+  ١ — <strong>لا تُفرِّع على اسم دور</strong> (<code>role === 'admin'</code>). الأدوار صفوف في
+  قاعدة بيانات يُعيد المشغّل تركيبها بلا نشر جديد؛ فرّع على مصفوفة
+  <code>permissions[]</code> فقط. هناك اختبار <code>source-policy.test.ts</code> يُفشل البناء عند المخالفة.<br />
+  ٢ — <strong>إخفاء عنصر ليس تفويضاً</strong> (hidden UI is not authorization). الخادم هو من
+  يفرض؛ الإخفاء مجرد affordance للمستخدم.
+</div>
+
+<h3>الحجب يعني حذف المفتاح</h3>
+<p>
+  عندما لا يملك المستخدم صلاحية قراءة حقل، <strong>يُحذف الحقل من الـ JSON</strong> —
+  لا يأتي <code>null</code> ولا <code>false</code>. لذلك تُفحص الحقول عبر
+  <code>hasField()</code> في <code>src/lib/redaction.ts</code>، لا بـ
+  <code>if (msg.has_debug === false)</code>. هذا — بحسب الوثيقة المرجعية — أكبر مصدر
+  أخطاء صامتة في هذه الهجرة.
+</p>
+
+<h3>الشاشة الأولى تتغيّر حسب المستخدم</h3>
+<p><code>homeSurface()</code> في <code>src/lib/surfaces.ts</code> يقرر ماذا يرى المستخدم على <code>/</code>:</p>
+<table>
+  <thead><tr><th>الصلاحية</th><th>السطح <code>surface</code></th><th>ما يراه</th></tr></thead>
+  <tbody>
+    <tr><td><code>accounts.manage.all</code></td><td><code>platform</code></td><td>كل الحسابات على الخادم وأجهزتها</td></tr>
+    <tr><td><code>accounts.manage</code></td><td><code>account</code></td><td>حسابه هو وأجهزته فقط</td></tr>
+    <tr><td>غير ذلك</td><td><code>device</code></td><td>شبكة الأجهزة الكلاسيكية</td></tr>
+  </tbody>
+</table>
+
+<h2 id="s6">6 · الواجهات — كل شاشة ووظيفتها</h2>
+
+<p>
+  الجدول كامل معلن في <code>src/App.tsx</code>، والقائمة الجانبية في
+  <code>src/components/layout/navigation.ts</code>. كل ملف مسار في <code>src/pages/</code>:
+</p>
+
+<table>
+  <thead><tr><th>المسار <code>route</code></th><th>الملف</th><th>الوظيفة</th><th>الشرط</th></tr></thead>
+  <tbody>
+    <tr><td><code>/login</code></td><td><code>pages/login.tsx</code></td>
+        <td>تسجيل الدخول: username + password، ودعم <code>passkey</code> جزئي</td><td>عام — خارج الحارس</td></tr>
+    <tr><td><code>/</code></td><td><code>pages/home.tsx</code></td>
+        <td>موزّع <code>dispatcher</code>: platform أو account أو شبكة الأجهزة</td><td>جلسة فقط</td></tr>
+    <tr><td><code>/messaging</code></td><td><code>pages/messaging.tsx</code></td>
+        <td>اختر المستلم مرة، ثم بابان: <strong>Compose</strong> (١٢ نموذج إرسال) و<strong>Act</strong> (تصرّف برسالة)</td><td>جلسة</td></tr>
+    <tr><td><code>/chats</code></td><td><code>pages/chats.tsx</code></td>
+        <td>قائمة المحادثات + عارض الرسائل + الوسائط + <code>transcript</code> + <code>diagnostics</code></td><td><code>chats.read</code></td></tr>
+    <tr><td><code>/groups</code></td><td><code>pages/groups.tsx</code></td>
+        <td>مجموعات الجهاز، إنشاء، انضمام برابط، معاينة، لوحة الأعضاء</td><td>جلسة</td></tr>
+    <tr><td><code>/account</code></td><td><code>pages/account.tsx</code></td>
+        <td>ملف الرقم: الصورة، الاسم، الخصوصية، جهات الاتصال، وبحث عن مستخدم</td><td>جلسة</td></tr>
+    <tr><td><code>/misc</code></td><td><code>pages/misc.tsx</code></td>
+        <td>القنوات <code>newsletters</code> ورفض المكالمات</td><td>جلسة</td></tr>
+    <tr><td><code>/settings</code></td><td><code>pages/settings.tsx</code></td>
+        <td>معلومات الخادم <code>app/info</code>، حالة الاتصال، السِمة <code>theme</code></td><td>جلسة</td></tr>
+    <tr><td><code>/accounts</code></td><td><code>pages/accounts.tsx</code></td>
+        <td>العملاء مجمّعين فوق أجهزتهم — إنشاء وحذف حساب</td><td><code>accounts.manage</code></td></tr>
+    <tr><td><code>/accounts/:id</code></td><td><code>pages/account-detail.tsx</code></td>
+        <td>تبويبات: Devices / Users / Settings (منها <code>SMS fallback</code>)</td><td><code>accounts.manage</code></td></tr>
+    <tr><td><code>/users</code></td><td><code>pages/users.tsx</code></td>
+        <td>هويات الدخول: إنشاء، تعديل، إعادة تعيين كلمة مرور، حذف</td><td><code>users.manage</code></td></tr>
+  </tbody>
+</table>
+
+<p class="muted">
+  مسارات قديمة <code>/send</code> و<code>/messages</code> تُعيد التوجيه إلى
+  <code>/messaging</code>، وأي مسار مجهول يعود إلى <code>/</code>.
+</p>
+
+<h3>عناصر الهيكل الثابتة — the shell</h3>
+<ul>
+  <li><code>app-shell.tsx</code> — الإطار: قائمة جانبية + محتوى.</li>
+  <li><code>device-switcher.tsx</code> — مبدّل الجهاز؛ يكتب في <code>useDeviceStore</code> فيتغيّر <code>X-Device-Id</code> لكل الطلبات.</li>
+  <li><code>account-context-bar.tsx</code> — شريط تحذيري حين تعمل داخل حساب <strong>ليس حسابك</strong>.</li>
+  <li><code>ws-badge.tsx</code> — حالة الـ WebSocket الحية.</li>
+  <li><code>theme-toggle.tsx</code> + <code>user-menu.tsx</code> — السِمة والخروج.</li>
+</ul>
+
+<h2 id="s7">7 · خريطة الكود — طبقات المشروع</h2>
+
+<div class="flow">src/
+  api/          typed REST clients  — app, auth, accounts, users, devices, chat,
+                message, send, group, newsletter, user, call, agent
+                types.ts   = shared envelope + DTOs
+                request.ts = ApiRequest/exec (a request is DESCRIBED first,
+                             so the same value runs AND renders as cURL)
+  lib/          pure cross-cutting logic, NO React:
+                http.ts  axios instance + interceptors + results()/envelope()
+                ws.ts    WsClient singleton + useWsStore + sync()
+                events.ts  WsEvent type + emit/onWsEvent bus
+                url, jid, format, backoff, curl, api-error, permissions,
+                redaction, surfaces, transcript, diagnostics, query-keys ...
+  stores/       zustand client state: auth, connection, device, account, recipient
+  hooks/        TanStack Query wrappers: use-devices, use-accounts, use-users,
+                use-permissions, use-action-mutation, use-device-guard
+  features/     feature UI by domain: send/, message/, group/, chat/, devices/,
+                account/, account-admin/, account-devices/, user-admin/, session/
+  components/
+    ui/         shadcn primitives (GENERATED — regenerate, don't hand-edit)
+    shared/     composed reusables: page-header, action-card, result-panel,
+                curl-dialog, recipient-field, empty-state, can, id-text
+    layout/     app-shell, navigation, device-switcher, guards, ws-badge
+  pages/        one file per route
+  App.tsx       route table + bootstrap + ws → query invalidation
+  main.tsx      providers: QueryClient, ThemeProvider, Tooltip, HashRouter, Toaster</div>
+
+<h3>اتجاه الاعتماد — لا يُعكَس أبداً</h3>
+<div class="flow">api/  ──&gt;  hooks/ + stores/  ──&gt;  features/ + components/  ──&gt;  pages/
+lib/  ──&gt;  (imported by anything, imports no React)</div>
+
+<p>
+  الـ UI لا يستدعي <code>axios</code> مباشرة أبداً — يمر عبر <code>api/</code> وغالباً عبر
+  <code>hook</code>. و<code>src/lib/</code> طبقة نقية قابلة للاختبار بلا DOM.
+</p>
+
+<div class="note">
+  <strong>لماذا كل هذا المنطق في <code>lib/</code>؟</strong> لأن بيئة الاختبار هنا بلا
+  <code>jsdom</code> وبلا React Testing Library (إضافتهما تعني dependency جديدة في بناء
+  يُدمج في ملف واحد). قرار مكتوب داخل <code>JSX</code> هو قرار لا يستطيع أي اختبار
+  الوصول إليه — لذلك تُرفع القرارات إلى دوال نقية مع ملف اختبار بجانبها.
+</div>
+
+<h2 id="s8">8 · مسار طلب كامل — end to end</h2>
+
+<p>لنتتبّع ضغطة زر «إرسال نص» من الشاشة حتى الخادم وعودةً:</p>
+
+<div class="flow">1. features/send/text-form.tsx      user submits the form
+2. hooks/use-action-mutation.ts    useMutation wrapper (toast + result panel)
+3. api/send.ts  textRequest()      DESCRIBES the call: method, path, fields
+4. api/request.ts  exec()          executes the described ApiRequest
+5. lib/http.ts   axios instance    + Bearer token, + X-Device-Id, baseURL "/api"
+6. ──────────── network ────────────&gt;  GOWA:  POST /send/message
+7. lib/http.ts   results()         unwraps {code,message,results}
+8. hooks → component               renders &lt;ResultPanel&gt; and a sonner toast
+   on error: lib/api-error.ts  toApiError()  → status + code → readable toast
+   side note: the SAME ApiRequest value renders a copy-paste cURL (lib/curl.ts)</div>
+
+<p>
+  لاحظ الخطوة ٣: الطلب <strong>يُوصَف أولاً كقيمة</strong> ثم يُنفَّذ. هذا ما يسمح بزر
+  «نسخ كـ <code>cURL</code>» في الواجهة دون تكرار منطق بناء الطلب.
+</p>
+
+<h2 id="s9">9 · الحالة: server state مقابل client state</h2>
+
+<table>
+  <thead><tr><th>النوع</th><th>الأداة</th><th>أمثلة</th><th>القاعدة</th></tr></thead>
+  <tbody>
+    <tr><td>server state</td><td><code>TanStack Query</code></td>
+        <td>قائمة الأجهزة، المحادثات، الحسابات، المستخدمون</td>
+        <td>لا تُنسخ أبداً إلى store</td></tr>
+    <tr><td>client state</td><td><code>zustand</code></td>
+        <td>الجهاز المختار، الجلسة، الحساب الحالي، المستلم</td>
+        <td>لا تضع فيها بيانات مجلوبة</td></tr>
+    <tr><td>URL state</td><td><code>react-router</code></td>
+        <td><code>/accounts/:accountId</code></td>
+        <td>الرابط مصدر حقيقة قابل للمشاركة</td></tr>
+  </tbody>
+</table>
+
+<h3>مفاتيح الـ cache تحمل النطاق</h3>
+<p>
+  في <code>src/lib/query-keys.ts</code>: قائمة أجهزة الحساب A ليست قائمة الحساب B،
+  فالمفتاح هو <code>['devices', effectiveScope]</code> لا <code>['devices']</code> وحده.
+  والإبطال بالبادئة يبقى صالحاً — <code>invalidateQueries({ queryKey: ['devices'] })</code>
+  يصيب الاثنين.
+</p>
+
+<div class="warn">
+  <strong>الـ stores المحفوظة لها نسخة في اسمها:</strong> <code>gowa-ui.device.v1</code>،
+  <code>gowa-ui.connection.v1</code>. تغيير شكل البيانات دون رفع رقم النسخة
+  <strong>يكسر متصفحات مستخدمين</strong> تحمل الشكل القديم.
+</div>
+
+<h2 id="s10">10 · الـ WebSocket والأحداث الحية</h2>
+
+<p>
+  <code>WsClient</code> في <code>src/lib/ws.ts</code> عنصر مفرد <code>singleton</code>،
+  و<code>sync()</code> يوفّق السوكِت مع الجلسة واختيار الجهاز — <strong>لا يُؤمَر</strong> بالفتح
+  أو الإغلاق، بل يقرأ الحالة ويصالح نفسه. انتهاء الجلسة يغلق السوكِت تلقائياً.
+</p>
+
+<ul>
+  <li>المتصفح لا يضع <code>header</code> على مصافحة WebSocket، لذا يسافر الـ token في
+      الـ <code>query string</code> — تعليمة الخادم نفسه، ويجرّده قبل التسجيل.</li>
+  <li>إعادة المحاولة بـ <code>exponential backoff</code> (<code>src/lib/backoff.ts</code>)،
+      بميزانية <code>MAX_HANDSHAKE_ATTEMPTS = 6</code> لمصافحة لم تنجح قط.</li>
+  <li>الأحداث تمر عبر ناقل <code>onWsEvent</code> في <code>src/lib/events.ts</code>.</li>
+</ul>
+
+<p>الحدث يترجم إلى <strong>إبطال cache</strong> في <code>App.tsx</code> — لا إلى كتابة بيانات:</p>
+<pre><code>case 'LOGIN_SUCCESS':
+case 'LIST_DEVICES':
+case 'DEVICE_LOGGED_OUT':
+  queryClient.invalidateQueries({ queryKey: ['devices'] })</code></pre>
+
+<h2 id="s11">11 · القواعد الحمراء — لا تكسرها</h2>
+
+<div class="danger">
+<ol>
+  <li><strong>لا <code>dynamic import()</code> ولا <code>React.lazy</code></strong> — يكسر الملف الواحد.</li>
+  <li><strong>لا طلبات خارجية وقت التشغيل</strong> — لا CDN، لا خط بعيد، لا صورة remote.</li>
+  <li><strong><code>HashRouter</code> فقط</strong> — لا تُبدّلها بـ <code>BrowserRouter</code> أبداً.</li>
+  <li><strong>لا تبنِ رابطاً خارج <code>src/lib/url.ts</code></strong> — كل شيء عبر <code>API_PREFIX</code>.</li>
+  <li><strong>الواجهة المخفية ليست تفويضاً</strong> — ولا تُفرّع على اسم دور، بل على الصلاحيات.</li>
+  <li><strong>لا تتجاوز الـ interceptors</strong> بنداء axios منفرد (يفقد device scope ومعالجة 401).</li>
+  <li><strong>لا تغيّر شكل store محفوظ</strong> دون رفع رقم النسخة في اسمه.</li>
+  <li><strong>لا تضف dependency</strong> لما تغطيه radix / lucide / TanStack / zustand / <code>lib/</code> — كل بايت يُضاف وزن تنزيل مُدمَج.</li>
+  <li><strong>لا تلمس ملفات deployment runtime</strong>: <code>vite.config.ts</code>،
+      <code>package.json</code>، <code>index.html</code>،
+      <code>.github/workflows/ci.yml</code>، <code>.github/workflows/release.yml</code>
+      — خارج مرحلة <code>/implement</code> معتمدة. هذه <em>hard stop</em> في <code>CLAUDE.md</code>.</li>
+</ol>
+</div>
+
+<h2 id="s12">12 · كيف تشغّل المشروع محلياً</h2>
+
+<pre><code>cp .env.example .env     # set VITE_DEFAULT_SERVER_URL if gowa isn't on :3000
+npm install
+npm run dev              # http://localhost:5173  (vite dev proxy included)</code></pre>
+
+<p>
+  لا يوجد شيء «تتصل» به من داخل الواجهة — الـ <code>dev proxy</code> يقوم بدور
+  الـ reverse proxy الإنتاجي. تحتاج فقط خادم GOWA يعمل على العنوان الذي وضعته في
+  <code>.env</code>. إن كان خادمك يعمل بـ <code>APP_BASE_PATH=/api</code> فاحذف سطر
+  <code>rewrite</code> من مدخل <code>/api</code>.
+</p>
+
+<h3>أوامر التحقق — validation commands</h3>
+<table>
+  <thead><tr><th>الأمر</th><th>ماذا يثبت</th></tr></thead>
+  <tbody>
+    <tr><td><code>npm run typecheck</code></td><td><code>tsc -b</code> — المشروع سليم نوعياً</td></tr>
+    <tr><td><code>npm run lint</code></td><td><code>oxlint</code> — بلا أخطاء lint</td></tr>
+    <tr><td><code>npm run test</code></td><td><code>vitest run</code> — اختبارات الوحدة تمر</td></tr>
+    <tr><td><code>npm run build</code></td><td>الحزمة أحادية الملف تُبنى فعلاً</td></tr>
+  </tbody>
+</table>
+
+<p class="muted">
+  ملفّان profile للتحقق: <code>ui-source</code> = typecheck + lint + test (الافتراضي)،
+  و<code>ui-build</code> يضيف البناء ويُطلب حين يمكن للتغيير أن يكسر الحزمة.
+  <code>format:check</code> يفشل حالياً على انحراف قديم فليس ضمن أيٍّ منهما.
+</p>
+
+<h2 id="s13">13 · نظام العمل الإلزامي — the workflow</h2>
+
+<div class="warn">
+  هذا المستودع محكوم بعقد مكتوب في <code>CLAUDE.md</code>: <strong>لا يُكتب كود
+  خارج تذكرة معتمدة</strong>. سبع مراحل، وكل مرحلة تُنتج ملفاً تحت
+  <code>_specs/&lt;ticket&gt;/</code>.
+</div>
+
+<div class="flow">/start-ticket  --&gt;  intake.md     draft
+/research      --&gt;  research.md   ready-for-research      (read-only!)
+/spec          --&gt;  spec.md       research-complete       (AC-1, AC-2 ... )
+/plan          --&gt;  plan.md       spec-complete           (approach, files, rollback)
+/review        --&gt;  review.md     approved                (GATE: comprehension check)
+/implement     --&gt;  implement.md  implemented             (branch ticket/&lt;slug&gt;, NO commit)
+/verify        --&gt;  verify.md     verified --&gt; closed     (GATE: every AC mapped)
+/publish-pr    --&gt;  the single commit + PR                (the only git boundary)</div>
+
+<ul>
+  <li><strong>حالة التذكرة يملكها ملف واحد:</strong> <code>_specs/&lt;ticket&gt;/ticket.md</code>
+      في حقل <code>state</code>. لا يُستنتج الوضع من وجود ملف.</li>
+  <li><strong>بوابة الفهم <code>comprehension gate</code></strong>: أسئلة مشتقة من الملف قيد
+      المراجعة، والنجاح يتطلب ١٠٠٪ — هي بديل المراجِع الثاني.</li>
+  <li><strong><code>/implement</code> لا يعمل commit</strong> أبداً؛ التغييرات تبقى في
+      working tree حتى <code>/publish-pr</code>.</li>
+  <li>القواعد الكاملة في <code>.claude/rules/workflow-rules.md</code> و
+      <code>.claude/rules/validation-model.md</code>.</li>
+  <li>التذاكر تُكتب <strong>بالإنجليزية بالكامل</strong> — العنوان والـ AC والـ test cases.</li>
+</ul>
+
+<h2 id="s14">14 · خطة أول أسبوع لك</h2>
+
+<h3>اليوم الأول — اقرأ بهذا الترتيب</h3>
+<ol>
+  <li><code>AGENTS.md</code> — خريطة المستودع وأسلوب الكتابة.</li>
+  <li><code>docs/gowa-frontend-reference-ar.html</code> — <strong>عقد الـ backend المرجعي</strong>.
+      حين يختلف مع سلوك الواجهة الحالي، <em>الوثيقة هي الصحيحة والواجهة متأخرة</em>.</li>
+  <li><code>src/App.tsx</code> ثم <code>src/main.tsx</code> — جدول المسارات ونقطة الإقلاع.</li>
+  <li><code>src/lib/http.ts</code> + <code>src/lib/url.ts</code> — كيف يخرج كل طلب.</li>
+  <li><code>src/lib/permissions.ts</code> + <code>src/lib/surfaces.ts</code> — من يرى ماذا.</li>
+</ol>
+
+<h3>اليوم الثاني — تتبّع ميزة واحدة رأسياً</h3>
+<p>
+  اختر «إرسال صورة» وتتبّعها: <code>pages/messaging.tsx</code> →
+  <code>features/send/image-form.tsx</code> → <code>api/send.ts</code> →
+  <code>api/request.ts</code> → <code>lib/http.ts</code>. عندها تكون فهمت ٨٠٪ من
+  أسلوب الكود كله، لأن كل ميزة أخرى مكتوبة بالقالب نفسه.
+</p>
+
+<h3>اليوم الثالث — شغّل واعبث</h3>
+<ul>
+  <li><code>npm run dev</code> مع خادم GOWA محلي، وسجّل الدخول.</li>
+  <li>افتح <code>DevTools → Network</code> وراقب البادئة <code>/api</code> والترويسات.</li>
+  <li>جرّب زر <code>copy as cURL</code> في أي نموذج وقارن بما في Network.</li>
+  <li>شغّل <code>npm run test</code> واقرأ ملف اختبار واحداً مثل <code>src/lib/jid.test.ts</code>.</li>
+</ul>
+
+<h3>أول تذكرة مناسبة لك</h3>
+<p>
+  ابحث عن تغيير صغير في طبقة <code>lib/</code> نقية أو نص في نموذج قائم — شيء
+  له <code>acceptance criteria</code> واضح واختبار وحدة ممكن. ثم امشِ بالمراحل
+  السبع كاملة مرة واحدة: القيمة الحقيقية في أول تذكرة ليست الكود، بل إتقان
+  دورة <code>/start-ticket → /publish-pr</code>.
+</p>
+
+<div class="note">
+  <strong>قاعدة الفلسفة الصغيرة:</strong> أصغر تغيير يحقق الـ AC. تذكرة واحدة = نتيجة
+  واحدة مركّزة. كل تغيير يجب أن يكون قابلاً للعكس <code>reversible</code> وقابلاً
+  للتحقق منفرداً.
+</div>
+
+<hr />
+<p class="muted">
+  الوثائق الأخرى المفيدة في المستودع: <code>README.md</code> (النشر والإصدارات)،
+  <code>PROJECT-GUIDE-ar.html</code> (دليل أقدم، قبل طبقة accounts / RBAC)،
+  <code>docs/gowa-phase2-accounts-rbac-study-ar.html</code> (دراسة المرحلة الثانية).
+</p>
+
+</div>
+</body>
+</html>
