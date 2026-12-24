@@ -1,7 +1,7 @@
 import { Outlet } from 'react-router-dom'
 import { PermissionDenied } from '@/components/shared/permission-denied'
-import { useHasPermission } from '@/hooks/use-permissions'
-import type { Permission } from '@/lib/permissions'
+import { useHasAnyPermission } from '@/hooks/use-permissions'
+import type { PermissionGate } from '@/lib/permissions'
 
 /**
  * The route guard for an administrative surface.
@@ -26,6 +26,6 @@ import type { Permission } from '@/lib/permissions'
  * Hiding a route is an affordance, never enforcement: the server carries
  * `Require(permission)` on every one of them (reference §02).
  */
-export function RequirePermission({ permission }: { permission: Permission }) {
-  return useHasPermission(permission) ? <Outlet /> : <PermissionDenied />
+export function RequirePermission({ permission }: { permission: PermissionGate }) {
+  return useHasAnyPermission(permission) ? <Outlet /> : <PermissionDenied />
 }

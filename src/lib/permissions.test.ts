@@ -50,6 +50,9 @@ const REFERENCE_CATALOGUE = [
   'admin.retention.run',
   'accounts.manage.all',
   'users.manage.all',
+  // Added with the activity log (docs/activity-logs-frontend-contract.md §2).
+  'logs.read',
+  'logs.read.all',
 ]
 
 describe('the catalogue (AC-1, AC-2, TC-12)', () => {
@@ -57,8 +60,8 @@ describe('the catalogue (AC-1, AC-2, TC-12)', () => {
     expect([...ALL_PERMISSIONS].sort()).toEqual([...REFERENCE_CATALOGUE].sort())
   })
 
-  it('has 30 names, each spelled as the wire format spells it', () => {
-    expect(ALL_PERMISSIONS).toHaveLength(30)
+  it('has 32 names, each spelled as the wire format spells it', () => {
+    expect(ALL_PERMISSIONS).toHaveLength(32)
     // Lower case, dot-separated segments — the wire format's own shape. A
     // SCREAMING_SNAKE value would mean a key had been pasted over a value.
     for (const permission of ALL_PERMISSIONS) {

@@ -8,6 +8,8 @@ export interface ApiError {
   status: number
   code: string
   message: string
+  /** The response's `X-Request-Id`, when it had one: what finds the request in the activity log. */
+  requestId?: string
 }
 
 export type DeviceState = 'disconnected' | 'connecting' | 'connected' | 'logged_in'

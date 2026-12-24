@@ -12,7 +12,12 @@ const labels = (granted: readonly string[] | null | undefined) =>
 const OPERATIONAL = ['/', '/messaging', '/chats', '/groups', '/account', '/misc', '/settings']
 
 const ADMIN = [PERMISSIONS.ACCOUNTS_MANAGE, PERMISSIONS.USERS_MANAGE]
-const SUPER_ADMIN = [...ADMIN, PERMISSIONS.ACCOUNTS_MANAGE_ALL, PERMISSIONS.USERS_MANAGE_ALL]
+const SUPER_ADMIN = [
+  ...ADMIN,
+  PERMISSIONS.ACCOUNTS_MANAGE_ALL,
+  PERMISSIONS.USERS_MANAGE_ALL,
+  PERMISSIONS.LOGS_READ_ALL,
+]
 
 describe('visibleNavGroups (AC-6, AC-7, AC-9)', () => {
   it('an ordinary user sees the operational entries and nothing administrative', () => {
@@ -58,9 +63,25 @@ describe('visibleNavGroups (AC-6, AC-7, AC-9)', () => {
     expect(paths(ADMIN)).toContain('/users')
   })
 
+  it('either log permission shows the Activity Logs entry, and nothing else does', () => {
+    expect(paths([PERMISSIONS.LOGS_READ])).toEqual([
+      ...OPERATIONAL.slice(0, 5),
+      '/logs',
+      ...OPERATIONAL.slice(5),
+    ])
+    expect(paths([PERMISSIONS.LOGS_READ_ALL])).toContain('/logs')
+    expect(paths(ADMIN)).not.toContain('/logs')
+  })
+
   it('a super administrator sees everything, and nothing twice', () => {
     const all = paths(SUPER_ADMIN)
-    expect(all).toEqual([...OPERATIONAL.slice(0, 5), '/accounts', '/users', ...OPERATIONAL.slice(5)])
+    expect(all).toEqual([
+      ...OPERATIONAL.slice(0, 5),
+      '/accounts',
+      '/users',
+      '/logs',
+      ...OPERATIONAL.slice(5),
+    ])
     expect(new Set(all).size).toBe(all.length)
   })
 
@@ -97,12 +118,13 @@ describe('visibleNavGroups (AC-6, AC-7, AC-9)', () => {
     expect(NAV_GROUPS.flatMap((group) => group.items.map((item) => item.to))).toEqual(before)
   })
 
-  it('the two surface gates are the ones the route guard reads', () => {
+  it('the surface gates are the ones the route guard reads', () => {
     // The declaration src/App.tsx imports. If this changes, the route guard
     // changes with it — which is the point of there being one constant.
     expect(SURFACE_PERMISSIONS).toEqual({
       accounts: PERMISSIONS.ACCOUNTS_MANAGE,
       users: PERMISSIONS.USERS_MANAGE,
+      logs: [PERMISSIONS.LOGS_READ, PERMISSIONS.LOGS_READ_ALL],
     })
   })
 

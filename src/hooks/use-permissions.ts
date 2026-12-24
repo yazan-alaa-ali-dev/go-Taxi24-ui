@@ -4,6 +4,7 @@ import {
   hasPermission,
   NO_PERMISSIONS,
   type Permission,
+  type PermissionGate,
 } from '@/lib/permissions'
 import { homeSurface, type HomeSurface } from '@/lib/surfaces'
 import { useAuth, type AuthState } from '@/stores/auth'
@@ -63,7 +64,7 @@ export function selectHasPermission(permission: Permission) {
  * recomputation per render and never a re-render. A future composite returning
  * an *array* could not be written this way.
  */
-export function selectHasAnyPermission(permissions: readonly Permission[]) {
+export function selectHasAnyPermission(permissions: PermissionGate) {
   return (state: AuthState): boolean => hasAnyPermission(state.user?.permissions, permissions)
 }
 
@@ -80,7 +81,7 @@ export function useHasPermission(permission: Permission): boolean {
   return useAuth(selectHasPermission(permission))
 }
 
-export function useHasAnyPermission(permissions: readonly Permission[]): boolean {
+export function useHasAnyPermission(permissions: PermissionGate): boolean {
   return useAuth(selectHasAnyPermission(permissions))
 }
 

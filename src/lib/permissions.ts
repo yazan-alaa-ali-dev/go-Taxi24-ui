@@ -111,6 +111,8 @@ export const PERMISSIONS = {
   ADMIN_DEBUG_TOGGLE: 'admin.debug.toggle',
   /** Run the retention sweep by hand. */
   ADMIN_RETENTION_RUN: 'admin.retention.run',
+  /** Read the activity log of your own account. */
+  LOGS_READ: 'logs.read',
   /**
    * **Global.** *May you leave your own account* — manage accounts other than
    * your own. `super_admin` alone; an `admin` holds `ACCOUNTS_MANAGE` and not
@@ -119,6 +121,8 @@ export const PERMISSIONS = {
   ACCOUNTS_MANAGE_ALL: 'accounts.manage.all',
   /** **Global.** Manage users outside your own account. `super_admin` alone. */
   USERS_MANAGE_ALL: 'users.manage.all',
+  /** **Global.** Read the activity log of every account, and of no account. */
+  LOGS_READ_ALL: 'logs.read.all',
 } as const
 
 /**
@@ -126,6 +130,9 @@ export const PERMISSIONS = {
  * permission this backend does not define does not compile.
  */
 export type Permission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS]
+
+/** What a surface is gated on: one permission, or several of which any one is enough. */
+export type PermissionGate = Permission | readonly Permission[]
 
 /** The catalogue as a list, for the completeness test and for iteration. */
 export const ALL_PERMISSIONS: readonly Permission[] = Object.freeze(
@@ -181,9 +188,9 @@ export function hasPermission(
  */
 export function hasAnyPermission(
   granted: readonly string[] | null | undefined,
-  permissions: readonly Permission[],
+  permissions: PermissionGate,
 ): boolean {
-  return permissions.some((permission) => hasPermission(granted, permission))
+  return [permissions].flat().some((permission) => hasPermission(granted, permission))
 }
 
 /**

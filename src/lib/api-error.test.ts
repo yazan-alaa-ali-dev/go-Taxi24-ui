@@ -2,12 +2,12 @@ import { AxiosError, type AxiosResponse } from 'axios'
 import { describe, expect, it } from 'vitest'
 import { isApiError, toApiError } from './api-error'
 
-function axiosErrorWithResponse(status: number, data: unknown): AxiosError {
+function axiosErrorWithResponse(status: number, data: unknown, headers = {}): AxiosError {
   return new AxiosError('Request failed', 'ERR_BAD_REQUEST', undefined, undefined, {
     status,
     data,
     statusText: '',
-    headers: {},
+    headers,
     config: {},
   } as AxiosResponse)
 }
@@ -30,6 +30,18 @@ describe('toApiError', () => {
     const error = toApiError(axiosErrorWithResponse(502, '<html>bad gateway</html>'))
     expect(error.status).toBe(502)
     expect(error.code).toBe('HTTP_ERROR')
+  })
+
+  it('carries the request id of the response, and no such key without one', () => {
+    const body = { code: 'INTERNAL_SERVER_ERROR', message: 'the activity log could not be read' }
+    const withId = axiosErrorWithResponse(500, body, { 'x-request-id': 'req-500' })
+
+    expect(toApiError(withId)).toEqual({ status: 500, ...body, requestId: 'req-500' })
+    // http.ts converts a failure once and every caller converts it again.
+    expect(toApiError(toApiError(withId)).requestId).toBe('req-500')
+    for (const headers of [{}, { 'x-request-id': '' }]) {
+      expect(toApiError(axiosErrorWithResponse(500, body, headers))).not.toHaveProperty('requestId')
+    }
   })
 
   it('passes ApiError objects through and wraps plain errors', () => {

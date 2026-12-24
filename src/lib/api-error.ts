@@ -17,10 +17,12 @@ export function toApiError(error: unknown): ApiError {
   // itself, which would satisfy the structural ApiError check.
   if (error instanceof AxiosError) {
     const data = error.response?.data as Partial<ResponseData<unknown>> | undefined
+    const requestId: unknown = error.response?.headers?.['x-request-id']
     return {
       status: error.response?.status ?? 0,
       code: data?.code ?? (error.response ? 'HTTP_ERROR' : 'NETWORK_ERROR'),
       message: data?.message ?? error.message,
+      ...(typeof requestId === 'string' && requestId !== '' && { requestId }),
     }
   }
   if (isApiError(error)) return error
