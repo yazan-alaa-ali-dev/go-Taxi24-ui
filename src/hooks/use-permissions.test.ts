@@ -126,6 +126,9 @@ describe('the composites read the same source (AC-10)', () => {
 
   it('any-of is true when one is held, all-of false when one is missing', () => {
     expect(hasAny([PERMISSIONS.MESSAGES_SEND, PERMISSIONS.CHATS_READ])).toBe(true)
+    // One name stands for a list of one, as a surface's gate may be either.
+    expect(hasAny(PERMISSIONS.CHATS_READ)).toBe(true)
+    expect(hasAny(PERMISSIONS.MESSAGES_SEND)).toBe(false)
     expect(hasAll([PERMISSIONS.MESSAGES_SEND, PERMISSIONS.CHATS_READ])).toBe(false)
     expect(hasAll([PERMISSIONS.CHATS_READ, PERMISSIONS.CHATS_WRITE])).toBe(true)
   })

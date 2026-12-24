@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatBytes, formatDay, isZeroTime } from './format'
+import { formatBytes, formatDateTime, formatDay, isZeroTime } from './format'
 
 describe('isZeroTime', () => {
   it('treats Go zero time, epoch 0, empty, and garbage as zero', () => {
@@ -22,6 +22,16 @@ describe('formatDay', () => {
 
   it('drops the time of day', () => {
     expect(formatDay('2026-07-14T06:00:00Z')).not.toContain(':')
+  })
+})
+
+describe('formatDateTime', () => {
+  it('keeps the seconds, which tell two entries of one minute apart', () => {
+    expect(formatDateTime('2026-07-14T06:00:41Z')).toContain('41')
+  })
+
+  it('passes unparseable input through untouched', () => {
+    expect(formatDateTime('not-a-date')).toBe('not-a-date')
   })
 })
 

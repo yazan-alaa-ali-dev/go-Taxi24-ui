@@ -2,6 +2,7 @@ import {
   Building2,
   LayoutDashboard,
   MessagesSquare,
+  ScrollText,
   Send,
   Settings,
   UserRound,
@@ -10,7 +11,7 @@ import {
   Wrench,
 } from 'lucide-react'
 import type { ComponentType } from 'react'
-import { PERMISSIONS, hasPermission, type Permission } from '@/lib/permissions'
+import { PERMISSIONS, hasAnyPermission, type PermissionGate } from '@/lib/permissions'
 
 /**
  * What the sidebar offers, and to whom.
@@ -41,15 +42,15 @@ export interface NavItem {
   label: string
   icon: ComponentType<{ className?: string }>
   /**
-   * Shown only to a principal holding this. Absent means *always shown* — the
-   * session guard above the shell is the only condition.
+   * Shown only to a principal holding this, or any one of these. Absent means
+   * *always shown* — the session guard above the shell is the only condition.
    *
    * **There is no `disabled` here and there must never be.** A disabled control
    * still announces that the capability exists, and announcing an administrative
    * surface to somebody who cannot open it is worse than not mentioning it. The
    * filter below removes the item; there is nowhere for a flag to live.
    */
-  permission?: Permission
+  permission?: PermissionGate
 }
 
 export interface NavGroup {
@@ -74,10 +75,15 @@ export interface NavGroup {
  *
  * Leaving your own account is gated separately, on `accounts.manage.all`, and in
  * the pure layer: see `mayEnterAccount` in `@/lib/surfaces`.
+ *
+ * The activity log is the one surface either of two permissions opens. Which of
+ * them is held decides whose records are read: see `logsSource` in
+ * `@/lib/activity-logs`.
  */
 export const SURFACE_PERMISSIONS = {
   accounts: PERMISSIONS.ACCOUNTS_MANAGE,
   users: PERMISSIONS.USERS_MANAGE,
+  logs: [PERMISSIONS.LOGS_READ, PERMISSIONS.LOGS_READ_ALL],
 } as const
 
 export const NAV_GROUPS: readonly NavGroup[] = [
@@ -116,6 +122,12 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         permission: SURFACE_PERMISSIONS.accounts,
       },
       { to: '/users', label: 'Users', icon: UsersRound, permission: SURFACE_PERMISSIONS.users },
+      {
+        to: '/logs',
+        label: 'Activity Logs',
+        icon: ScrollText,
+        permission: SURFACE_PERMISSIONS.logs,
+      },
     ],
   },
   {
@@ -142,7 +154,7 @@ export function visibleNavGroups(granted: readonly string[] | null | undefined):
   return NAV_GROUPS.map((group) => ({
     label: group.label,
     items: group.items.filter(
-      (item) => item.permission === undefined || hasPermission(granted, item.permission),
+      (item) => item.permission === undefined || hasAnyPermission(granted, item.permission),
     ),
   })).filter((group) => group.items.length > 0)
 }

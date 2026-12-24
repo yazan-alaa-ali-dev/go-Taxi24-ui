@@ -21,6 +21,7 @@ import ChatsPage from '@/pages/chats'
 import GroupsPage from '@/pages/groups'
 import HomePage from '@/pages/home'
 import LoginPage from '@/pages/login'
+import LogsPage from '@/pages/logs'
 import MessagingPage from '@/pages/messaging'
 import MiscPage from '@/pages/misc'
 import SettingsPage from '@/pages/settings'
@@ -72,8 +73,8 @@ function useBootstrap() {
    *
    * cancelQueries() before clear() closes the window where a request already in
    * flight with the previous session's bearer resolves into the fresh cache —
-   * on a shared machine, the next user seeing the last one's chats. The query
-   * functions take no AbortSignal, so the request is not aborted; a cancelled
+   * on a shared machine, the next user seeing the last one's chats. Most query
+   * functions take no AbortSignal, so their request is not aborted; a cancelled
    * query discards its result, and a cleared cache has no entry left to write
    * it into.
    */
@@ -176,6 +177,9 @@ function App() {
           </Route>
           <Route element={<RequirePermission permission={SURFACE_PERMISSIONS.users} />}>
             <Route path="/users" element={<UsersPage />} />
+          </Route>
+          <Route element={<RequirePermission permission={SURFACE_PERMISSIONS.logs} />}>
+            <Route path="/logs" element={<LogsPage />} />
           </Route>
         </Route>
       </Route>

@@ -70,3 +70,15 @@ export const usersKey = (page: { limit: number; offset: number }) => ['users', p
  * (`POST`) is never written into this entry.
  */
 export const serviceKeysKey = (accountId: string) => ['service-keys', accountId] as const
+
+/**
+ * The activity log, by where it is read (`null` = every account) and by filter.
+ * The time window is not part of the key: it is worked out when the first page is
+ * fetched, so a refresh of the same filters gets a current one.
+ */
+export const activityLogsKey = (accountId: string | null, filters: object) =>
+  ['activity-logs', accountId, filters] as const
+
+/** One activity log record, opened by a direct link. */
+export const activityLogKey = (accountId: string | null, logId: string | null) =>
+  ['activity-log', accountId, logId] as const
