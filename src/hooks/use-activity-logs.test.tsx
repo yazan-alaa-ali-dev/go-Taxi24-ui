@@ -8,6 +8,7 @@ import {
   QueryObserver,
 } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { ActivityLog } from '@/api/activity-logs'
 import type { LogFilters } from '@/lib/activity-logs'
 import { http } from '@/lib/http'
 import { activityLogOptions, activityLogsOptions, useActivityLogs } from './use-activity-logs'
@@ -223,11 +224,25 @@ describe('a failed request is not repeated (AC-13, TC-5)', () => {
 })
 
 describe('a single record (AC-8, TC-6)', () => {
-  it('is not asked for when the list holds it, or when none is open', async () => {
+  it('is not asked for when none is open', async () => {
     const record = new QueryObserver(client, activityLogOptions('acc_1', null))
     const close = record.subscribe(() => {})
     await settled()
 
+    expect(sent).toHaveLength(0)
+    close()
+  })
+
+  it('is not asked for when the list holds it, nor when that list starts again', async () => {
+    const listed = { id: 'rec-1' } as ActivityLog
+    const record = new QueryObserver(client, activityLogOptions('acc_1', 'rec-1', listed))
+    const close = record.subscribe(() => {})
+    await settled()
+    // The list is empty for a moment. The drawer still shows the record then.
+    record.setOptions(activityLogOptions('acc_1', 'rec-1', undefined))
+    await settled()
+
+    expect(record.getCurrentResult().data).toEqual(listed)
     expect(sent).toHaveLength(0)
     close()
   })

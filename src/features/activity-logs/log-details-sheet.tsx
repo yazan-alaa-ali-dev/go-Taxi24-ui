@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react'
+import { useRef, type ReactNode, type RefObject } from 'react'
 import type { ActivityLog } from '@/api/activity-logs'
 import {
   Sheet,
@@ -9,13 +9,15 @@ import {
 } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
 import { LogError, RequestId } from '@/features/activity-logs/log-error'
-import { Code, LevelBadge } from '@/features/activity-logs/log-table'
+import { Code, LevelBadge, OutcomeBadge } from '@/features/activity-logs/log-table'
+import { WebhookNotice } from '@/features/activity-logs/webhook-notice'
 import {
   ACTOR_LABELS,
   durationText,
   KIND_LABELS,
+  logOutcome,
   recordText,
-  webhookExplanation,
+  webhookResult,
 } from '@/lib/activity-logs'
 import { formatDateTime } from '@/lib/format'
 
@@ -40,15 +42,27 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /** Every field of a record (§4). `detail` is there only for a holder of `logs.read.all`. */
-export function LogDetails({ log, accountName }: { log: ActivityLog; accountName?: string }) {
-  const explanation = webhookExplanation(log.error_code)
+export function LogDetails({
+  log,
+  accountName,
+  onShowResults,
+}: {
+  log: ActivityLog
+  accountName?: string
+  onShowResults: (deviceId: string) => void
+}) {
+  const outcome = logOutcome(log)
+  const result = webhookResult(log.error_code)
 
   return (
     <div className="flex flex-col gap-4">
-      {explanation && (
-        <p className="rounded-lg border border-amber-500/50 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-400">
-          {explanation}
-        </p>
+      {outcome && result && (
+        <WebhookNotice
+          outcome={outcome}
+          text={result.text}
+          deviceId={log.device_id}
+          onShowResults={onShowResults}
+        />
       )}
       <Text label="الرسالة (message)">{recordText(log.message, 500)}</Text>
       {log.detail && <Text label="الخطأ الداخلي (detail)">{recordText(log.detail, 2000)}</Text>}
@@ -62,6 +76,11 @@ export function LogDetails({ log, accountName }: { log: ActivityLog; accountName
         <Field label="المستوى">
           <LevelBadge level={log.level} />
         </Field>
+        {outcome && (
+          <Field label="النتيجة">
+            <OutcomeBadge outcome={outcome} />
+          </Field>
+        )}
         <Field label="النوع">{KIND_LABELS[log.kind] ?? log.kind}</Field>
         <Field label="error_code">
           <Code>{recordText(log.error_code)}</Code>
@@ -115,14 +134,20 @@ export function LogDetailsSheet({
   log,
   accountName,
   error,
+  focusFallback,
   onRetry,
+  onShowResults,
   onClose,
 }: {
   logId: string | null
   log: ActivityLog | undefined
   accountName?: string
   error: unknown
+  /** What takes the focus when the row that opened the drawer is no longer on the page. */
+  focusFallback: RefObject<HTMLElement | null>
   onRetry: () => void
+  /** Leaves the record for the newest webhook results of its device. */
+  onShowResults: (deviceId: string) => void
   onClose: () => void
 }) {
   // The dialog gives the focus back to its trigger only, and a row of the table is not
@@ -139,7 +164,8 @@ export function LogDetailsSheet({
         }}
         onCloseAutoFocus={(event) => {
           event.preventDefault()
-          if (opener.current instanceof HTMLElement) opener.current.focus()
+          const target = opener.current?.isConnected ? opener.current : focusFallback.current
+          if (target instanceof HTMLElement) target.focus()
         }}
       >
         <SheetHeader>
@@ -151,7 +177,13 @@ export function LogDetailsSheet({
         </SheetHeader>
         <div className="px-4 pb-6">
           {log ? (
-            <LogDetails log={log} accountName={accountName} />
+            // The key: settings opened for one device never stay open for the next record.
+            <LogDetails
+              key={log.id}
+              log={log}
+              accountName={accountName}
+              onShowResults={onShowResults}
+            />
           ) : error ? (
             <LogError error={error} onRetry={onRetry} />
           ) : (

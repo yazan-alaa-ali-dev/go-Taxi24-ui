@@ -6,8 +6,9 @@ import { displayText } from '@/lib/surfaces'
 /**
  * The pure half of the activity log: whose records are read, which of them, and
  * what the screen says when there are none or when a request fails. No React, no
- * store, no request — so the rules of `docs/activity-logs-frontend-contract.md`
- * can be asserted in a test.
+ * store, no request — so the rules of `docs/activity-logs-frontend-contract.md` can be
+ * asserted in a test. "Outcomes" with a section number is
+ * `docs/activity-logs-webhook-outcomes-contract.md`.
  *
  * The surface's copy is Arabic and rendered right-to-left, as the contract words it.
  */
@@ -20,7 +21,7 @@ export const LEVEL_LABELS: Record<LogLevel, string> = {
 
 export const KIND_LABELS: Record<LogKind, string> = {
   request: 'طلب API',
-  system: 'خطأ من الـ server',
+  system: 'حدث من الـ server',
 }
 
 export const ACTOR_LABELS: Record<NonNullable<ActivityLog['actor_type']>, string> = {
@@ -109,6 +110,7 @@ export function readFilters(params: URLSearchParams, everyAccount: boolean): Log
   return {
     level: oneOf('level', LEVELS),
     kind: oneOf('kind', KINDS),
+    error_code: text('error_code'),
     device_id: text('device_id'),
     request_id: text('request_id'),
     unassigned,
@@ -153,6 +155,31 @@ export function chooseAccount(filters: LogFilters, choice: string): LogFilters {
     unassigned: choice === 'none' || undefined,
     account_id: choice.startsWith('id:') ? choice.slice(3) : undefined,
   }
+}
+
+/**
+ * The next filters, without an earlier choice that contradicts the new one.
+ *
+ * The server requires every filter to match, and a webhook code belongs to one kind and one
+ * level. "Errors only" with `WEBHOOK_DELIVERED` would be an empty list for any period, and
+ * would read as "nothing was delivered".
+ */
+export function withoutContradiction(previous: LogFilters, next: LogFilters): LogFilters {
+  const result = webhookResult(next.error_code)
+  if (!result) return next
+  const level: LogLevel = result.outcome === 'failed' ? 'error' : 'info'
+  if (next.kind !== 'request' && (next.level ?? level) === level) return next
+  return next.error_code === previous.error_code
+    ? { ...next, error_code: undefined }
+    : { ...next, kind: undefined, level: undefined }
+}
+
+/**
+ * The newest webhook results of one device (outcomes §7). Nothing of the earlier list is
+ * kept: its period may be over, and "errors only" would hide the delivery being waited for.
+ */
+export function deviceResults(deviceId: string): LogFilters {
+  return { period: DEFAULT_PERIOD, kind: 'system', device_id: deviceId }
 }
 
 // ---------------------------------------------------------------------------
@@ -243,28 +270,107 @@ export function emptyNotice(filters: LogFilters, now: number): EmptyNotice {
   }
 }
 
-/** Why the server could not deliver an event to a webhook (§8). A `Map`, so no code finds a built-in. */
-const WEBHOOK_EXPLANATIONS: ReadonlyMap<string | null, string> = new Map([
-  [
-    'WEBHOOK_AUTH_REJECTED',
-    'الجهة الخارجية رفضت الـ authentication. تحقق من الـ secret واسم الـ header وطريقة الـ signature',
-  ],
-  [
-    'WEBHOOK_SIGNATURE_ERROR',
-    'إعداد الـ signature غير صالح. تحقق من الـ secret والـ signature scheme',
-  ],
-  ['WEBHOOK_HTTP_ERROR', 'الجهة الخارجية ردّت بخطأ، والرقم موجود في message'],
-  ['WEBHOOK_TIMEOUT', 'الجهة الخارجية لم ترد في الوقت المحدد'],
-  ['WEBHOOK_TLS_ERROR', 'مشكلة في شهادة الـ HTTPS عند الجهة الخارجية'],
-  ['WEBHOOK_CONNECTION_FAILED', 'تعذّر الوصول إلى الجهة الخارجية. تحقق من الـ URL'],
-  ['WEBHOOK_REDIRECT_REFUSED', 'استخدم الرابط النهائي مباشرة في إعدادات الـ webhook'],
-  ['WEBHOOK_DELIVERY_FAILED', 'فشل إرسال الحدث'],
-])
+/** How something ended: a webhook delivery, or anything else that failed (outcomes §8). */
+export type LogOutcome = 'delivered' | 'skipped' | 'failed'
 
-/** The Arabic text for a webhook code, or nothing: any other code is explained by its message alone. */
-export function webhookExplanation(code: string | null): string | undefined {
-  return WEBHOOK_EXPLANATIONS.get(code)
+export const OUTCOME_LABELS: Record<LogOutcome, string> = {
+  delivered: 'Delivered',
+  skipped: 'Skipped',
+  failed: 'Failed',
 }
+
+export const OUTCOMES = Object.keys(OUTCOME_LABELS) as LogOutcome[]
+
+export interface WebhookResult {
+  code: string
+  outcome: LogOutcome
+  text: string
+}
+
+/** Every webhook code, and its text as the contracts word it (§8, outcomes §3). */
+export const WEBHOOK_RESULTS: readonly WebhookResult[] = [
+  {
+    code: 'WEBHOOK_DELIVERED',
+    outcome: 'delivered',
+    text: 'تم إرسال الرسالة إلى الـ webhook بنجاح',
+  },
+  {
+    code: 'WEBHOOK_DISABLED',
+    outcome: 'skipped',
+    text: 'لم تُرسل: الـ webhook معطّل لهذا الجهاز',
+  },
+  {
+    code: 'WEBHOOK_EVENT_NOT_SELECTED',
+    outcome: 'skipped',
+    text: 'لم تُرسل: هذا الـ event غير مختار',
+  },
+  {
+    code: 'WEBHOOK_NOT_CONFIGURED',
+    outcome: 'skipped',
+    text: 'لم تُرسل: لا يوجد webhook URL مضبوط',
+  },
+  {
+    code: 'WEBHOOK_AUTH_REJECTED',
+    outcome: 'failed',
+    text: 'الجهة الخارجية رفضت الـ authentication. تحقق من الـ secret واسم الـ header وطريقة الـ signature',
+  },
+  {
+    code: 'WEBHOOK_SIGNATURE_ERROR',
+    outcome: 'failed',
+    text: 'إعداد الـ signature غير صالح. تحقق من الـ secret والـ signature scheme',
+  },
+  {
+    code: 'WEBHOOK_HTTP_ERROR',
+    outcome: 'failed',
+    text: 'الجهة الخارجية ردّت بخطأ، والرقم موجود في message',
+  },
+  {
+    code: 'WEBHOOK_TIMEOUT',
+    outcome: 'failed',
+    text: 'الجهة الخارجية لم ترد في الوقت المحدد',
+  },
+  {
+    code: 'WEBHOOK_TLS_ERROR',
+    outcome: 'failed',
+    text: 'مشكلة في شهادة الـ HTTPS عند الجهة الخارجية',
+  },
+  {
+    code: 'WEBHOOK_CONNECTION_FAILED',
+    outcome: 'failed',
+    text: 'تعذّر الوصول إلى الجهة الخارجية. تحقق من الـ URL',
+  },
+  {
+    code: 'WEBHOOK_REDIRECT_REFUSED',
+    outcome: 'failed',
+    text: 'استخدم الرابط النهائي مباشرة في إعدادات الـ webhook',
+  },
+  {
+    code: 'WEBHOOK_DELIVERY_FAILED',
+    outcome: 'failed',
+    text: 'فشل إرسال الحدث',
+  },
+]
+
+/** What a webhook code says, or nothing: any other code is explained by its message alone. */
+export function webhookResult(code: string | null | undefined): WebhookResult | undefined {
+  return WEBHOOK_RESULTS.find((result) => result.code === code)
+}
+
+/**
+ * The outcome of a record, if it has one. The level decides first: every record at level
+ * `error` has failed, whatever its kind and code. Below that level only a webhook code has
+ * an outcome, so neither a code nor the kind `system` ever makes a record an error.
+ */
+export function logOutcome({
+  level,
+  error_code,
+}: Pick<ActivityLog, 'level' | 'error_code'>): LogOutcome | undefined {
+  return level === 'error' ? 'failed' : webhookResult(error_code)?.outcome
+}
+
+/** What "delivered" does not prove: the server cannot know which secret is the right one (outcomes §5). */
+export const DELIVERED_HINT =
+  'هذه النتيجة تعني فقط أن الجهة المستقبلة ردّت بـ 2xx، وقد تردّ بذلك حتى مع secret خاطئ. إذا لم تظهر الرسالة عندها، تحقق من الـ logs عند الجهة المستقبلة.'
 
 export interface LogErrorNotice {
   text: string

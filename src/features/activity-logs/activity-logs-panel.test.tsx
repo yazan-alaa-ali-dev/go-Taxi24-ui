@@ -8,8 +8,8 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { ActivityLogsPanel } from '@/features/activity-logs/activity-logs-panel'
 import { LogDetails } from '@/features/activity-logs/log-details-sheet'
 import { LogError } from '@/features/activity-logs/log-error'
-import { LogRow } from '@/features/activity-logs/log-table'
-import { webhookExplanation, type LogFilters } from '@/lib/activity-logs'
+import { LogRow, LogTable } from '@/features/activity-logs/log-table'
+import { webhookResult, type LogFilters } from '@/lib/activity-logs'
 import { accountsKey, activityLogsKey } from '@/lib/query-keys'
 
 /**
@@ -63,6 +63,19 @@ const WEBHOOK: ActivityLog = {
   level: 'error',
   error_code: 'WEBHOOK_AUTH_REJECTED',
   message: 'Webhook delivery of message to hooks.example.com failed',
+}
+/** The delivered message of outcomes contract §4, and one that the settings held back. */
+const DELIVERED: ActivityLog = {
+  ...WEBHOOK,
+  id: '019c1329-0000-7000-8000-000000000005',
+  level: 'info',
+  error_code: 'WEBHOOK_DELIVERED',
+  message: 'Webhook delivery of message to hooks.example.com succeeded: the receiver accepted it',
+}
+const SKIPPED: ActivityLog = {
+  ...DELIVERED,
+  error_code: 'WEBHOOK_DISABLED',
+  message: "Webhook delivery of message was skipped: the device's webhook is disabled",
 }
 const ANONYMOUS: ActivityLog = {
   ...REFUSED,
@@ -188,6 +201,29 @@ describe('the states of the list', () => {
     expect(markup).toMatch(/aria-selected="true"[^>]*>الأخطاء فقط/)
   })
 
+  it('asks for the webhook code of the address (outcomes §7)', () => {
+    const filters: LogFilters = {
+      period: '24h',
+      error_code: 'WEBHOOK_DELIVERED',
+      device_id: 'D1',
+    }
+    serverHas('acc_123', filters, [DELIVERED])
+
+    expect(
+      render(<ActivityLogsPanel />, '/logs?error_code=WEBHOOK_DELIVERED&device_id=D1'),
+    ).toContain(`data-log="${DELIVERED.id}"`)
+  })
+
+  it('explains what the webhook results leave open (outcomes §5, §6)', () => {
+    const text = textOf(render(<ActivityLogsPanel />))
+
+    expect(text).toContain('كيف أقرأ نتائج الـ webhook؟')
+    // A failure that comes late, two records of one message, and a message without any.
+    for (const part of ['45 ثانية', 'the AI agent request', 'سجلين لرسالة واحدة', 'message.ack']) {
+      expect(text).toContain(part)
+    }
+  })
+
   it('says that a request id search ignores the selected period (AC-15)', () => {
     const note = 'ولا يتقيد بالفترة المختارة'
 
@@ -218,8 +254,47 @@ describe('a row (AC-7, AC-10)', () => {
     const text = textOf(row(WEBHOOK))
 
     expect(text).toContain('Webhook delivery of message to hooks.example.com failed')
-    // Status, duration, sender — and no empty method and route.
-    expect(text.match(/—/g)).toHaveLength(3)
+    // Duration and sender. The outcome stands in for a status, and there is no empty route.
+    expect(text.match(/—/g)).toHaveLength(2)
+  })
+
+  it('shows a delivered message in green, and nothing about an error (outcomes §2, §8)', () => {
+    const markup = row(DELIVERED)
+
+    expect(markup).toMatch(/emerald[^>]*>Delivered</)
+    expect(textOf(markup)).toContain('معلومة')
+    expect(markup).not.toContain('bg-destructive')
+    // The headings of the table included.
+    const table = render(<LogTable logs={[DELIVERED]} onOpen={() => {}} />)
+    expect(textOf(table)).not.toMatch(/خطأ|Failed/)
+  })
+
+  it.each(['WEBHOOK_DISABLED', 'WEBHOOK_EVENT_NOT_SELECTED', 'WEBHOOK_NOT_CONFIGURED'])(
+    'shows a message skipped with %s in a neutral colour (outcomes §8)',
+    (error_code) => {
+      const markup = row({ ...SKIPPED, error_code })
+
+      expect(markup).toMatch(/bg-muted text-muted-foreground[^>]*>Skipped</)
+      expect(markup).not.toContain('bg-destructive')
+    },
+  )
+
+  it.each([
+    ['a webhook failure', WEBHOOK],
+    ['a system error with a code of its own', { ...WEBHOOK, error_code: 'WEBHOOK_SOMETHING_NEW' }],
+    ['a request, next to its status', { ...REFUSED, level: 'error' as const, status: 500 }],
+  ])('shows as failed %s (outcomes §8)', (_case, log) => {
+    expect(row(log)).toMatch(/bg-destructive\/15 text-destructive[^>]*>Failed</)
+    if (log.status) expect(textOf(row(log))).toContain(`${log.status}`)
+  })
+
+  it('has no outcome for a refused request or a code it does not know', () => {
+    const unknown = { ...DELIVERED, error_code: 'WEBHOOK_SOMETHING_NEW' }
+
+    expect(textOf(row(unknown))).toContain(DELIVERED.message!)
+    for (const log of [REFUSED, unknown]) {
+      expect(textOf(row(log))).not.toMatch(/Delivered|Skipped|Failed/)
+    }
   })
 
   it('shows a message as text, whatever is in it (TC-9)', () => {
@@ -231,7 +306,7 @@ describe('a row (AC-7, AC-10)', () => {
 })
 
 describe('the details of a record (AC-7, AC-9, AC-10)', () => {
-  const details = (log: ActivityLog) => render(<LogDetails log={log} />)
+  const details = (log: ActivityLog) => render(<LogDetails log={log} onShowResults={() => {}} />)
 
   it('shows every field the server sent', () => {
     const markup = details({ ...REFUSED, detail: 'dial tcp: refused' })
@@ -251,11 +326,37 @@ describe('the details of a record (AC-7, AC-9, AC-10)', () => {
     expect(textOf(details({ ...none, message: null })).match(/—/g)).toHaveLength(12)
   })
 
-  it('explains a webhook code in Arabic and keeps the original message (TC-6)', () => {
-    const markup = details(WEBHOOK)
+  it.each([
+    [WEBHOOK, 'Failed'],
+    [DELIVERED, 'Delivered'],
+    [{ ...SKIPPED, message: 'skipped' }, 'Skipped'],
+  ])(
+    'explains a webhook code in Arabic and keeps the original message (TC-6): %j',
+    (log, outcome) => {
+      const text = textOf(details(log))
 
-    expect(markup).toContain(webhookExplanation('WEBHOOK_AUTH_REJECTED')!)
-    expect(markup).toContain(WEBHOOK.message!)
+      expect(text).toContain(webhookResult(log.error_code)!.text)
+      expect(text).toContain(log.message!)
+      expect(text).toContain(outcome)
+    },
+  )
+
+  it('says what "delivered" does not prove, and only there (outcomes §5)', () => {
+    const hint = 'تحقق من الـ logs عند الجهة المستقبلة'
+
+    expect(details(DELIVERED)).toContain(hint)
+    for (const log of [SKIPPED, WEBHOOK, REFUSED]) expect(details(log)).not.toContain(hint)
+  })
+
+  it('leads from an undelivered message to the webhook settings of its device (outcomes §8)', () => {
+    const settings = 'إعدادات الـ webhook</button>'
+    expect(details(SKIPPED)).not.toContain(settings)
+
+    session.permissions = ['devices.webhook.read']
+    for (const log of [SKIPPED, WEBHOOK]) expect(details(log)).toContain(settings)
+    for (const log of [DELIVERED, REFUSED, { ...SKIPPED, device_id: null }]) {
+      expect(details(log)).not.toContain(settings)
+    }
   })
 
   it('shows only the message for a code it does not know', () => {

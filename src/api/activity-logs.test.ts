@@ -60,6 +60,16 @@ describe('what the list sends and accepts', () => {
     expect(Object.fromEntries(uri.searchParams)).toEqual({ ...WINDOW, unassigned: 'true' })
   })
 
+  it('asks for one webhook result of one device (outcomes §7)', async () => {
+    const sent = respondWith(page({ items: [], next_cursor: null }))
+    const filters = { error_code: 'WEBHOOK_DELIVERED', device_id: 'D1' }
+
+    await listActivityLogs('acc_1', { ...WINDOW, ...filters })
+
+    const uri = new URL(http.getUri(sent[0]), 'https://dash.example')
+    expect(Object.fromEntries(uri.searchParams)).toEqual({ ...WINDOW, ...filters })
+  })
+
   it('never sends the correlation id from the browser', async () => {
     // The server's CORS preflight refuses the header (contract §10).
     const sent = respondWith(page({ items: [], next_cursor: null }))
