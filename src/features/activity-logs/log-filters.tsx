@@ -5,10 +5,13 @@ import { Label } from '@/components/ui/label'
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { Code } from '@/features/activity-logs/log-table'
 import { useDevices } from '@/hooks/use-devices'
 import {
   accountChoice,
@@ -16,9 +19,14 @@ import {
   customPeriod,
   KIND_LABELS,
   KINDS,
+  OUTCOME_LABELS,
+  OUTCOMES,
   PRESET_LABELS,
   PRESETS,
+  recordText,
   toLocalInput,
+  WEBHOOK_RESULTS,
+  webhookResult,
   type LogFilters,
   type Preset,
 } from '@/lib/activity-logs'
@@ -86,6 +94,8 @@ export function LogFiltersForm({
   // be shown as the filter that is applied.
   const accountIds = new Set(accountNames?.keys())
   if (filters.account_id) accountIds.add(filters.account_id)
+  // So does a code of a link that is not a webhook code.
+  const otherCode = webhookResult(filters.error_code) ? undefined : filters.error_code
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-3">
@@ -131,6 +141,40 @@ export function LogFiltersForm({
                 <SelectItem key={kind} value={kind}>
                   {KIND_LABELS[kind]}
                 </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
+
+        <Field id="log-webhook" label="نتيجة الـ webhook">
+          <Select
+            dir="rtl"
+            value={filters.error_code ?? 'all'}
+            onValueChange={(value) =>
+              onApply({ ...filters, error_code: value === 'all' ? undefined : value })
+            }
+          >
+            <SelectTrigger id="log-webhook" className="w-64">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">كل النتائج</SelectItem>
+              {otherCode && (
+                <SelectItem value={otherCode}>
+                  <Code>{recordText(otherCode)}</Code>
+                </SelectItem>
+              )}
+              {OUTCOMES.map((outcome) => (
+                <SelectGroup key={outcome}>
+                  <SelectLabel>{OUTCOME_LABELS[outcome]}</SelectLabel>
+                  {WEBHOOK_RESULTS.filter((result) => result.outcome === outcome).map(
+                    ({ code }) => (
+                      <SelectItem key={code} value={code}>
+                        <Code>{code}</Code>
+                      </SelectItem>
+                    ),
+                  )}
+                </SelectGroup>
               ))}
             </SelectContent>
           </Select>

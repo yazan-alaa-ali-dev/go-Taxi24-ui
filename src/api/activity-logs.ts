@@ -2,8 +2,10 @@ import type { ApiError } from '@/api/types'
 import { http, results } from '@/lib/http'
 
 /**
- * The activity log, read-only: every API request, and the server errors no
- * response ever showed. Typed off `docs/activity-logs-frontend-contract.md`.
+ * The activity log, read-only: every API request, the server errors no response ever
+ * showed, and what became of each webhook delivery. Typed off
+ * `docs/activity-logs-frontend-contract.md`; the webhook outcomes have their own file,
+ * `docs/activity-logs-webhook-outcomes-contract.md`.
  */
 
 export type LogKind = 'request' | 'system'
@@ -27,6 +29,7 @@ export interface ActivityLog {
   /** The name at the time of the request. */
   actor_name: string | null
   device_id: string | null
+  /** Not always an error: a successful webhook delivery has a code too. `level` decides. */
   error_code: string | null
   message: string | null
   /** Internal error text, sent only to a holder of `logs.read.all`. */
@@ -47,6 +50,8 @@ export interface ActivityLogQuery {
   to: string
   level?: LogLevel
   kind?: LogKind
+  /** One code, matched exactly. The server takes no list of them. */
+  error_code?: string
   device_id?: string
   request_id?: string
   /** `/logs` only, and never together with `unassigned`. */

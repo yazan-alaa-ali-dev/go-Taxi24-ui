@@ -12,7 +12,7 @@ export default function LogsPage() {
     <div className="flex flex-col gap-4">
       <PageHeader
         title="Activity Logs"
-        description="Every API request and server error, newest first. Old records are deleted automatically."
+        description="Every API request, webhook result and server error, newest first. Old records are deleted automatically."
       />
       <ActivityLogsPanel />
     </div>

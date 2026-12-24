@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useRef } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Loader2, RefreshCw, ScrollText } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
@@ -10,15 +10,18 @@ import { LogDetailsSheet } from '@/features/activity-logs/log-details-sheet'
 import { LogError } from '@/features/activity-logs/log-error'
 import { LogFiltersForm } from '@/features/activity-logs/log-filters'
 import { LogTable } from '@/features/activity-logs/log-table'
+import { WebhookGuide } from '@/features/activity-logs/webhook-guide'
 import { useAccounts } from '@/hooks/use-accounts'
 import { activityLogOptions, useActivityLogs } from '@/hooks/use-activity-logs'
 import { useHasPermission } from '@/hooks/use-permissions'
 import {
+  deviceResults,
   emptyNotice,
   LEVELS,
   logsSource,
   readFilters,
   readLogId,
+  withoutContradiction,
   writeFilters,
   type LogFilters,
 } from '@/lib/activity-logs'
@@ -29,8 +32,9 @@ import { cn } from '@/lib/utils'
 import { useAuth } from '@/stores/auth'
 
 /**
- * The activity log (`docs/activity-logs-frontend-contract.md`): every API request, and
- * the server errors no response ever showed, such as a webhook that refused an event.
+ * The activity log (`docs/activity-logs-frontend-contract.md`): every API request, the
+ * server errors no response ever showed, and what became of each message that was meant
+ * for a webhook (`docs/activity-logs-webhook-outcomes-contract.md`).
  *
  * A holder of `logs.read.all` reads every account's records, and anybody else their
  * own account's alone. The account an operator has entered (`stores/account`) plays no
@@ -64,13 +68,13 @@ function LogList({ accountId }: { accountId: string | null }) {
   const [params, setParams] = useSearchParams()
   const filters = readFilters(params, everyAccount)
   const logId = readLogId(params)
+  const refreshButton = useRef<HTMLButtonElement>(null)
 
   const { list, restart } = useActivityLogs(accountId, filters)
   const logs = list.data?.pages.flatMap((page) => page.items)
   const listed = logs?.find((log) => log.id === logId)
-  // Only a direct link asks for a record: a listed one already has every field.
-  const record = useQuery(activityLogOptions(accountId, listed ? null : logId))
-  const log = listed ?? record.data
+  const record = useQuery(activityLogOptions(accountId, logId, listed))
+  const log = record.data
 
   const { data: accounts } = useAccounts()
   const accountNames = useMemo(
@@ -90,10 +94,15 @@ function LogList({ accountId }: { accountId: string | null }) {
   if (refused) return <PermissionDenied />
 
   const apply = (next: LogFilters) => {
-    const address = writeFilters(next)
-    // The same filters again are a wish for newer records, not a new address.
-    if (address.toString() === writeFilters(filters).toString()) restart()
-    else setParams(address)
+    const address = writeFilters(withoutContradiction(filters, next))
+    if (address.toString() !== writeFilters(filters).toString()) {
+      setParams(address)
+      return
+    }
+    // The same filters again are a wish for newer records, not a new address. The drawer
+    // can ask for them too, and must not stay open over them.
+    restart()
+    if (logId) open(null)
   }
 
   // Replaces the address, so Back leads to the previous filters and not through every
@@ -127,7 +136,7 @@ function LogList({ accountId }: { accountId: string | null }) {
             <TabsTrigger value="warn">التحذيرات</TabsTrigger>
             <TabsTrigger value="info">المعلومات</TabsTrigger>
           </TabsList>
-          <Button variant="outline" onClick={restart}>
+          <Button ref={refreshButton} variant="outline" onClick={restart}>
             <RefreshCw className={cn(list.isFetching && 'animate-spin')} />
             تحديث
           </Button>
@@ -138,6 +147,7 @@ function LogList({ accountId }: { accountId: string | null }) {
           accountNames={everyAccount ? accountNames : undefined}
           onApply={apply}
         />
+        <WebhookGuide />
 
         <TabsContent value={level} className="flex flex-col gap-4">
           {empty ? (
@@ -191,7 +201,9 @@ function LogList({ accountId }: { accountId: string | null }) {
         log={log}
         accountName={everyAccount ? accountNames.get(log?.account_id ?? '') : undefined}
         error={record.error}
+        focusFallback={refreshButton}
         onRetry={() => void record.refetch()}
+        onShowResults={(deviceId) => apply(deviceResults(deviceId))}
         onClose={() => open(null)}
       />
     </>

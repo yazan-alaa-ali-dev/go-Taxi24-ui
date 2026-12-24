@@ -3,7 +3,15 @@ import type { ActivityLog, LogLevel } from '@/api/activity-logs'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
-import { actorText, durationText, LEVEL_LABELS, recordText } from '@/lib/activity-logs'
+import {
+  actorText,
+  durationText,
+  LEVEL_LABELS,
+  logOutcome,
+  OUTCOME_LABELS,
+  recordText,
+  type LogOutcome,
+} from '@/lib/activity-logs'
 import { formatDateTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
@@ -15,6 +23,16 @@ const LEVEL_CLASSES: Record<LogLevel, string> = {
 
 export function LevelBadge({ level }: { level: LogLevel }) {
   return <Badge className={LEVEL_CLASSES[level]}>{LEVEL_LABELS[level] ?? level}</Badge>
+}
+
+const OUTCOME_CLASSES: Record<LogOutcome, string> = {
+  delivered: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400',
+  skipped: LEVEL_CLASSES.info,
+  failed: LEVEL_CLASSES.error,
+}
+
+export function OutcomeBadge({ outcome }: { outcome: LogOutcome }) {
+  return <Badge className={OUTCOME_CLASSES[outcome]}>{OUTCOME_LABELS[outcome]}</Badge>
 }
 
 /** A route, id or code: left-to-right inside this right-to-left surface. */
@@ -51,6 +69,8 @@ export const LogRow = memo(function LogRow({
   showAccount: boolean
   accountName?: string
 }) {
+  const outcome = logOutcome(log)
+
   return (
     <tr
       data-log={log.id}
@@ -89,9 +109,11 @@ export const LogRow = memo(function LogRow({
         )}
       </td>
       <td className="whitespace-nowrap">
-        <Line>
-          <Code>{recordText(log.status)}</Code>
-        </Line>
+        <div className="flex items-center gap-1.5">
+          {/* A webhook delivery has no status, and its outcome takes that place. */}
+          {(log.status !== null || !outcome) && <Code>{recordText(log.status)}</Code>}
+          {outcome && <OutcomeBadge outcome={outcome} />}
+        </div>
         <Line muted>
           <Code>{durationText(log.duration_ms)}</Code>
         </Line>
@@ -151,7 +173,7 @@ export function LogTable({
             <tr className="[&>th]:px-3 [&>th]:py-2 [&>th]:text-start [&>th]:font-medium [&>th]:whitespace-nowrap">
               <th>الوقت</th>
               <th>المستوى</th>
-              <th>الطلب أو الخطأ</th>
+              <th>الطلب أو الحدث</th>
               <th>النتيجة</th>
               <th>المرسل والجهاز</th>
               {accountNames && <th>الحساب</th>}

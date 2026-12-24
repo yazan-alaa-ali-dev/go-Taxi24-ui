@@ -4,16 +4,21 @@ import {
   accountChoice,
   chooseAccount,
   customPeriod,
+  deviceResults,
   emptyNotice,
+  KIND_LABELS,
   logErrorNotice,
+  logOutcome,
   logsQuery,
   logsSource,
   readFilters,
   readLogId,
   recordText,
   toLocalInput,
-  webhookExplanation,
+  WEBHOOK_RESULTS,
+  webhookResult,
   widerPeriod,
+  withoutContradiction,
   writeFilters,
   type LogFilters,
 } from './activity-logs'
@@ -49,7 +54,9 @@ describe('the address holds the filters (AC-6, TC-8)', () => {
   })
 
   it.each([
-    'level=error&kind=system&device_id=D1&request_id=req-1&period=7d',
+    'level=error&kind=system&error_code=WEBHOOK_TIMEOUT&device_id=D1&request_id=req-1&period=7d',
+    'error_code=WEBHOOK_DELIVERED&device_id=D1',
+    'error_code=VALIDATION_ERROR',
     'account_id=acc_1',
     'unassigned=true',
     'from=2026-01-31T08:00:00.000Z&to=2026-01-31T09:00:00.000Z',
@@ -120,6 +127,48 @@ describe('the account filter is one choice (TC-2)', () => {
     expect(accountChoice({ period: '24h' })).toBe('all')
     expect(accountChoice({ period: '24h', unassigned: true })).toBe('none')
   })
+})
+
+describe('a webhook code next to the other filters (outcomes §2, §7)', () => {
+  const ERRORS: LogFilters = { period: '7d', device_id: 'D1', level: 'error' }
+  const REQUESTS: LogFilters = { period: '7d', device_id: 'D1', kind: 'request' }
+
+  it.each([ERRORS, REQUESTS])('replaces a level or a kind it never has: %j', (before) => {
+    // Otherwise the list is empty for every period, and reads as "nothing was delivered".
+    const chosen = { ...before, error_code: 'WEBHOOK_DELIVERED' }
+    expect(withoutContradiction(before, chosen)).toEqual({
+      period: '7d',
+      device_id: 'D1',
+      error_code: 'WEBHOOK_DELIVERED',
+    })
+  })
+
+  it.each([ERRORS, REQUESTS])('gives way to one that is chosen after it: %j', (chosen) => {
+    const before = { period: '7d', device_id: 'D1', error_code: 'WEBHOOK_DELIVERED' } as const
+    expect(withoutContradiction(before, { ...before, ...chosen })).toEqual(chosen)
+  })
+
+  it.each([
+    { level: 'error', kind: 'system', error_code: 'WEBHOOK_TIMEOUT' },
+    { level: 'info', error_code: 'WEBHOOK_DISABLED' },
+    // Nothing is known about the level of any other code.
+    { level: 'warn', kind: 'request', error_code: 'VALIDATION_ERROR' },
+  ] as const)('stays next to what it can match together: %j', (filters) => {
+    const chosen: LogFilters = { period: '24h', ...filters }
+    expect(withoutContradiction({ period: '24h' }, chosen)).toEqual(chosen)
+    expect(withoutContradiction({ ...chosen, level: undefined }, chosen)).toEqual(chosen)
+  })
+
+  it('leaves filters without a code alone', () => {
+    expect(withoutContradiction({ period: '24h' }, ERRORS)).toEqual(ERRORS)
+  })
+})
+
+it('the newest results of a device include its deliveries, up to the present (outcomes §7)', () => {
+  const { to, ...query } = logsQuery(deviceResults('D1'), NOW)
+
+  expect(query).toEqual({ kind: 'system', device_id: 'D1', from: expect.any(String) })
+  expect(Date.parse(to)).toBeGreaterThan(NOW)
 })
 
 describe('the time window of a request', () => {
@@ -244,18 +293,31 @@ describe('the text of a record (AC-7, AC-10)', () => {
   })
 })
 
-describe('the webhook codes (AC-9)', () => {
-  it.each([
-    'WEBHOOK_AUTH_REJECTED',
-    'WEBHOOK_SIGNATURE_ERROR',
-    'WEBHOOK_HTTP_ERROR',
-    'WEBHOOK_TIMEOUT',
-    'WEBHOOK_TLS_ERROR',
-    'WEBHOOK_CONNECTION_FAILED',
-    'WEBHOOK_REDIRECT_REFUSED',
-    'WEBHOOK_DELIVERY_FAILED',
-  ])('%s has an Arabic text', (code) => {
-    expect(webhookExplanation(code)).toMatch(/\p{Script=Arabic}/u)
+/** The codes of both contracts, with the outcome and the level the server gives each one. */
+const WEBHOOK_CODES = [
+  ['WEBHOOK_DELIVERED', 'delivered', 'info'],
+  ['WEBHOOK_DISABLED', 'skipped', 'info'],
+  ['WEBHOOK_EVENT_NOT_SELECTED', 'skipped', 'info'],
+  ['WEBHOOK_NOT_CONFIGURED', 'skipped', 'info'],
+  ['WEBHOOK_AUTH_REJECTED', 'failed', 'error'],
+  ['WEBHOOK_SIGNATURE_ERROR', 'failed', 'error'],
+  ['WEBHOOK_HTTP_ERROR', 'failed', 'error'],
+  ['WEBHOOK_TIMEOUT', 'failed', 'error'],
+  ['WEBHOOK_TLS_ERROR', 'failed', 'error'],
+  ['WEBHOOK_CONNECTION_FAILED', 'failed', 'error'],
+  ['WEBHOOK_REDIRECT_REFUSED', 'failed', 'error'],
+  ['WEBHOOK_DELIVERY_FAILED', 'failed', 'error'],
+] as const
+
+describe('the webhook codes (AC-9, outcomes §3)', () => {
+  it('are offered as a filter, all of them and no other', () => {
+    expect(WEBHOOK_RESULTS.map(({ code }) => code)).toEqual(WEBHOOK_CODES.map(([code]) => code))
+  })
+
+  it.each(WEBHOOK_CODES)('%s has an Arabic text and is %s', (code, outcome, level) => {
+    expect(webhookResult(code)?.text).toMatch(/\p{Script=Arabic}/u)
+    expect(webhookResult(code)?.outcome).toBe(outcome)
+    expect(logOutcome({ level, error_code: code })).toBe(outcome)
   })
 
   it('any other code has none, and neither has the name of a built-in', () => {
@@ -266,8 +328,28 @@ describe('the webhook codes (AC-9)', () => {
       'constructor',
       'toString',
     ]) {
-      expect(webhookExplanation(code)).toBeUndefined()
+      expect(webhookResult(code)).toBeUndefined()
     }
+  })
+})
+
+describe('what counts as an error (outcomes §2, §8)', () => {
+  const CODES = [null, 'VALIDATION_ERROR', 'WEBHOOK_SOMETHING_NEW', 'constructor']
+
+  it.each([...CODES, 'WEBHOOK_DELIVERED'])(
+    'every record at level error has failed, also with the code %s',
+    (error_code) => {
+      expect(logOutcome({ level: 'error', error_code })).toBe('failed')
+    },
+  )
+
+  it.each(CODES)('below it no record has, also with the code %s', (error_code) => {
+    expect(logOutcome({ level: 'info', error_code })).toBeUndefined()
+    expect(logOutcome({ level: 'warn', error_code })).toBeUndefined()
+  })
+
+  it('a system record is not called an error', () => {
+    expect(KIND_LABELS.system).not.toContain('خطأ')
   })
 })
 

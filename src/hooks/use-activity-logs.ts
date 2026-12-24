@@ -4,7 +4,12 @@ import {
   useInfiniteQuery,
   useQueryClient,
 } from '@tanstack/react-query'
-import { getActivityLog, listActivityLogs, type ActivityLogQuery } from '@/api/activity-logs'
+import {
+  getActivityLog,
+  listActivityLogs,
+  type ActivityLog,
+  type ActivityLogQuery,
+} from '@/api/activity-logs'
 import { logsQuery, type LogFilters } from '@/lib/activity-logs'
 import { activityLogKey, activityLogsKey } from '@/lib/query-keys'
 
@@ -46,13 +51,22 @@ export function activityLogsOptions(accountId: string | null, filters: LogFilter
   })
 }
 
-/** One record by id. `null` asks for nothing: the list already holds the record, or none is open. */
-export function activityLogOptions(accountId: string | null, logId: string | null) {
+/**
+ * One record by id, or none for `null`. Only a direct link asks the server for it: the list
+ * has every field, so a `listed` record is taken over as it is. An open record therefore
+ * does not depend on the list any more, and starting that again does not ask for it.
+ */
+export function activityLogOptions(
+  accountId: string | null,
+  logId: string | null,
+  listed?: ActivityLog,
+) {
   return queryOptions({
     ...ONLY_WHEN_ASKED,
     queryKey: activityLogKey(accountId, logId),
     queryFn: ({ signal }) => getActivityLog(accountId, logId!, signal),
     enabled: logId !== null,
+    initialData: listed,
   })
 }
 
